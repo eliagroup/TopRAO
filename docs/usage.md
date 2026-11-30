@@ -22,13 +22,32 @@ For details and inputs read [Redispatch computation](redispatch.md).
 ### Example
 
 ```bash
-java -jar TopRao-1.3.1-SNAPSHOT-shaded.jar -g grid.xiidm -n n1_definition.json -o ./
+java -jar TopRao-xxx-shaded.jar redispatch -g grid.xiidm -n n1_definition.json -o ./
 ```
 
 For the full list of command-line options, run:
 
 ```bash
-java -jar TopRao-1.3.1-SNAPSHOT-shaded.jar --help
+java -jar TopRao-xxx-shaded.jar <command> --help
+```
+
+## Generate CRAC file for Open-RAO
+
+### Required inputs
+
+- IIDM network file
+- N-1 definition JSON file in ToOp format
+- Output directory
+
+### Optional inputs
+
+- ToOp LF results Parquet file path
+- CRAC generation parameters JSON file path
+
+### Example
+
+```bash
+java -jar TopRao-xxx-shaded.jar crac -g grid.xiidm -n n1_definition.json -o ./
 ```
 
 ## Run ToOp topology optimization
