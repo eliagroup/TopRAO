@@ -80,10 +80,11 @@ public class CracGenerationTest {
         network = TestNetworkFactory.createWithPst();
 
         branch1 = toGridElement(network.getLine("L2"));
+        ToOpContingency basecase = new ToOpContingency("BASECASE", null, List.of());
         contingency1 = toContingency(network.getLine("L1"));
 
         List<ToOpGridElement> monitoredElements = List.of(branch1);
-        List<ToOpContingency> contingencies = List.of(contingency1);
+        List<ToOpContingency> contingencies = List.of(basecase, contingency1);
 
         n1Definition = new ToOpN1Definition(monitoredElements, contingencies, null);
 
