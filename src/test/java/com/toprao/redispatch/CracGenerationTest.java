@@ -213,7 +213,6 @@ public class CracGenerationTest {
         initFourBus();
         network.getLine("l14").getOrCreateSelectedOperationalLimitsGroup1().removeActivePowerLimits();
         network.getLine("l14").getOrCreateSelectedOperationalLimitsGroup1().newCurrentLimits().setPermanentLimit(2).add();
-//        CracCreator cracCreator = new TopRaoCracCreator(parameters, n1Definition, lfResult);
         CracCreator cracCreator = new TopRaoCracCreatorBuilder(n1Definition)
                 .setLfResult(lfResult)
                 .setCracGenerationParameters(parameters)
