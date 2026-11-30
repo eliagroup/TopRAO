@@ -317,11 +317,11 @@ public class CracGenerationTest {
     void generatorRemedialActionsCountries() {
         CracCreator cracCreator = initFourBus();
         // TODO add same test for psts
-        parameters.setRangeActionsCountries(Set.of(Country.FR));
+        parameters.setRedispatchActionsCountries(Set.of(Country.FR));
         Crac crac = cracCreator.create(network);
         assertThat(crac.getRangeActions()).hasSize(2);
 
-        parameters.setRangeActionsCountries(Set.of(Country.BE));
+        parameters.setRedispatchActionsCountries(Set.of(Country.BE));
         crac = cracCreator.create(network);
         assertThat(crac.getRangeActions()).isEmpty();
     }
@@ -347,6 +347,32 @@ public class CracGenerationTest {
         assertThat(standardRange.getMin()).isEqualTo(20);
         assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
         assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
+    }
+
+    @Test
+    void redispatchRemedialActionsFromListMultiNode() {
+        CracCreator cracCreator = initFourBus();
+        parameters.setRedispatchActions(List.of(
+                new RedispatchAction("action_1", Map.of("g1", 0.5, "g4", 0.5), 20, 2, 2.1, 25, 20)));
+        Crac crac = cracCreator.create(network);
+
+        InjectionRangeAction actionG1 = crac.getInjectionRangeAction("action_1");
+
+        assertThat(crac.getRangeActions()).hasSize(1); // No actions generated on other gens.
+
+        assertThat(actionG1.getActivationCost().get()).isEqualTo(20);
+        assertThat(actionG1.getVariationCost(VariationDirection.UP).get()).isEqualTo(2);
+        assertThat(actionG1.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(2.1);
+
+        assertThat(actionG1.getRanges()).hasSize(1);
+        StandardRange standardRange = actionG1.getRanges().get(0);
+        assertThat(standardRange.getMax()).isEqualTo(25);
+        assertThat(standardRange.getMin()).isEqualTo(20);
+        assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
+        assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
+
+        assertThat(network.getGenerator("action_1_g1")).isNotNull();
+        assertThat(network.getGenerator("action_1_g4")).isNotNull();
     }
 
     @Test

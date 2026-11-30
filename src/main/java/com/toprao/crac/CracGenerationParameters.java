@@ -36,7 +36,8 @@ public class CracGenerationParameters {
     private static double REDISPATCH_GENERATOR_REQUIRED_MAX_P_DEFAULT_VALUE = 17.5;
     private static double REDISPATCH_COST_UP_DEFAULT_VALUE = 1;
     private static double REDISPATCH_COST_DOWN_DEFAULT_VALUE = 1;
-    private static Set<Country> RANGE_ACTIONS_COUNTRIES_DEFAULT_VALUE = ALL_COUNTRIES_SET;
+    private static Set<Country> REDISPATCH_ACTIONS_COUNTRIES_DEFAULT_VALUE = ALL_COUNTRIES_SET;
+    private static Set<Country> PST_ACTIONS_COUNTRIES_DEFAULT_VALUE = ALL_COUNTRIES_SET;
 
     private static double LIMIT_MULTIPLIER_PREVENTIVE_DEFAULT_VALUE = 1.0;
     private static double LIMIT_MULTIPLIER_OUTAGE_DEFAULT_VALUE = 1.0;
@@ -54,7 +55,8 @@ public class CracGenerationParameters {
     private double redispatchActivationCost = REDISPATCH_ACTIVATION_COST_DEFAULT_VALUE;
     private double redispatchCostUp = REDISPATCH_COST_UP_DEFAULT_VALUE;
     private double redispatchCostDown = REDISPATCH_COST_DOWN_DEFAULT_VALUE;
-    private Set<Country> rangeActionsCountries = RANGE_ACTIONS_COUNTRIES_DEFAULT_VALUE;
+    private Set<Country> redispatchActionsCountries = REDISPATCH_ACTIONS_COUNTRIES_DEFAULT_VALUE;
+    private Set<Country> pstActionsCountries = PST_ACTIONS_COUNTRIES_DEFAULT_VALUE;
 
     private double limitMultiplierPreventive = LIMIT_MULTIPLIER_PREVENTIVE_DEFAULT_VALUE;
     private double limitMultiplierOutage = LIMIT_MULTIPLIER_OUTAGE_DEFAULT_VALUE;
