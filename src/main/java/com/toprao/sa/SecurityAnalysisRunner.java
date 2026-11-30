@@ -27,7 +27,8 @@ import java.util.List;
 public class SecurityAnalysisRunner {
 
     public static LoadFlowParameters createLfParameters() {
-        LoadFlowParameters loadFlowParameters = new LoadFlowParameters();
+        LoadFlowParameters loadFlowParameters = new LoadFlowParameters()
+                .setDc(true);
         OpenLoadFlowParameters olfParams = OpenLoadFlowParameters.load(loadFlowParameters);
         olfParams.setMaxNewtonRaphsonIterations(60)
                 .setStateVectorScalingMode(StateVectorScalingMode.MAX_VOLTAGE_CHANGE)

@@ -25,6 +25,7 @@ import com.toprao.toop.data.ToOpLfResult;
 import com.toprao.toop.data.ToOpLfResultParquetReader;
 import com.toprao.toop.data.ToOpN1Definition;
 import lombok.NonNull;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.utils.FileNameUtils;
 
 import java.io.ByteArrayInputStream;
@@ -34,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 
+@Slf4j
 public final class InputFilesReader {
 
     public static Network readNetwork(@NonNull String networkPath) {
@@ -112,7 +114,9 @@ public final class InputFilesReader {
 
     public static CracGenerationParameters readCracGenerationParameters(@NonNull String cracGenerationParametersPath) {
         Path path = Path.of(cracGenerationParametersPath);
-        return JsonUtils.read(path, CracGenerationParameters.class);
+        CracGenerationParameters parameters = JsonUtils.read(path, CracGenerationParameters.class);
+        log.info("Crac generation parameters loaded ({} range actions)", parameters.getRedispatchActions().size());
+        return parameters;
     }
 
     private InputFilesReader() {

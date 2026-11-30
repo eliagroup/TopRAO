@@ -9,12 +9,14 @@
 
 package com.toprao.sa;
 
+import com.powsybl.contingency.BusbarSectionContingency;
 import com.powsybl.contingency.Contingency;
 import com.powsybl.contingency.ContingencyContext;
 import com.powsybl.contingency.ContingencyElement;
 import com.powsybl.contingency.LineContingency;
 import com.powsybl.contingency.TieLineContingency;
 import com.powsybl.contingency.TwoWindingsTransformerContingency;
+import com.powsybl.iidm.network.BusbarSection;
 import com.powsybl.iidm.network.Identifiable;
 import com.powsybl.iidm.network.Line;
 import com.powsybl.iidm.network.Network;
@@ -73,7 +75,7 @@ public class N1DefSaInputsConverter {
     }
 
     private ContingencyElement convertElement(ToOpGridElement toOpElement) {
-        Identifiable<?> element = network.getBranch(toOpElement.getId());
+        Identifiable<?> element = network.getIdentifiable(toOpElement.getId());
         if (element != null) {
             if (element instanceof Line line) {
                 return new LineContingency(line.getId());
@@ -81,6 +83,8 @@ public class N1DefSaInputsConverter {
                 return new TieLineContingency(tieLine.getId());
             } else if (element instanceof TwoWindingsTransformer t2wt) {
                 return new TwoWindingsTransformerContingency(t2wt.getId());
+            } else if (element instanceof BusbarSection bbs) {
+                return new BusbarSectionContingency(bbs.getId());
             }
             LOGGER.warn("Unsupported contingency for type : {}", element.getType());
         } else {
