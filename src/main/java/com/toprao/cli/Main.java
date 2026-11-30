@@ -23,6 +23,7 @@ import com.toprao.redispatch.result.RaoSummary;
 import com.toprao.toop.data.ToOpLfResult;
 import com.toprao.toop.data.ToOpN1Definition;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.cli.Options;
 import org.apache.commons.cli.help.HelpFormatter;
 
 import java.io.FileOutputStream;
@@ -37,8 +38,11 @@ public final class Main {
 
     public static void main(String[] args) {
         try {
+            HelpFormatter formatter = HelpFormatter.builder().get();
+
             if (args.length == 0) {
-//                CommandLineHelper.printHelp();
+                System.out.println("No command provided, supported commands are \"crac\" or \"redispatch\"");
+                CommandLineHelper.printHelp(formatter, new Options());
                 return;
             }
 
@@ -53,8 +57,8 @@ public final class Main {
                     runRedispatch(cmdArgs);
                     break;
                 default:
-                    log.error("Supported commands are \"crac\" or \"redispatch\"");
-
+                    log.error("Command " + command + ". Supported commands are \"crac\" or \"redispatch\"");
+                    CommandLineHelper.printHelp(formatter, new Options());
             }
         } catch (Exception e) {
             log.error(e.getMessage());
