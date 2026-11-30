@@ -64,6 +64,7 @@ public class RedispatchComputationBuilder {
                 .setLfResult(lfResult)
                 .setCracGenerationParameters(cracGenerationParameters)
                 .setForcedActions(forcedActions)
+                .setAddFictGensToNetwork(true)
                 .build();
 
         return new RedispatchComputation(network, forcedActions, raoParameters, cracCreator);

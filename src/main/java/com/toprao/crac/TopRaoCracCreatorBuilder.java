@@ -20,7 +20,7 @@ public class TopRaoCracCreatorBuilder {
     ToOpLfResult lfResult = null;
     RodaParameters forcedActions = null;
     CracGenerationParameters cracGenerationParameters = null;
-    boolean addFictGensToNetwork = true;
+    boolean addFictGensToNetwork = false;
 
     public TopRaoCracCreatorBuilder(ToOpN1Definition n1Definition) {
         this.n1Definition = n1Definition;
