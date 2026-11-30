@@ -48,20 +48,11 @@ public class RedispatchComputation {
     CracCreator cracCreator;
 
     public RaoSummary compute() {
-        log.info("Generating Crac");
         Crac crac = cracCreator.create(network);
-        log.info("Crac generated");
-        log.info("Nb of CNECs : {}", crac.getCnecs().size());
-        log.info("Nb of preventive CNECs: {}", crac.getCnecs().stream().filter(c -> c.getState().isPreventive()).count());
-        log.info("Nb of curative CNECs : {}", crac.getCnecs().stream().filter(c -> !c.getState().isPreventive()).count());
-        log.info("Nb of injection actions : {}", crac.getInjectionRangeActions().size());
-        log.info("Nb of pst actions : {}", crac.getPstRangeActions().size());
-
         addRodaParameters(raoParameters, forcedActions);
         RaoRunner raoRunner = new RaoRunner();
         TimeCoupledRaoResult raoResult = raoRunner.run(network, crac, raoParameters);
         return createRaoSummary(raoResult, raoRunner.getTimeRaoInput());
-
     }
 
     private static RaoSummary createRaoSummary(TimeCoupledRaoResult result, TimeCoupledRaoInput timeCoupledRaoInput) {
