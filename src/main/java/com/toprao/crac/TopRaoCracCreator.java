@@ -157,6 +157,9 @@ public class TopRaoCracCreator implements CracCreator {
     private void createRedispatch(NetworkCracCreationParameters parameters) {
         if (cracGenerationParameters.isRedispatchActionsActive() && cracGenerationParameters.getRedispatchActions().isEmpty()) {
             createRedispatchOnAllGens(parameters);
+        } else {
+            parameters.getRedispatchingRangeActions().setIncludeAllInjections(false);
+            parameters.getRedispatchingRangeActions().setCountryFilter(Set.of());
         }
     }
 
