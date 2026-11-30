@@ -113,7 +113,7 @@ public class CliTest {
     }
 
     @Test
-    void testHelpMessage() {
+    void testRedispatchHelpMessage() {
         StringBuilder output = new StringBuilder();
         HelpAppendable helpAppendable = new TextHelpAppendable(output);
 
@@ -149,6 +149,40 @@ public class CliTest {
                                                                     JSON file (optional)  \s
               -o, --output <arg>                          --       Path to the desired    \s
                                                                     output directory      \s
+
+             """);
+    }
+
+    @Test
+    void testCracHelpMessage() {
+        StringBuilder output = new StringBuilder();
+        HelpAppendable helpAppendable = new TextHelpAppendable(output);
+
+        HelpFormatter formatter = HelpFormatter.builder()
+                .setHelpAppendable(helpAppendable)
+                .get();
+
+        String[] args = {"-h"};
+        CommandLineHelper.parseCracGenerationCommandLineOptions(args, formatter);
+        String helpOutput = output.toString();
+        assertThat(helpOutput).isEqualTo("""
+              usage:  java -jar TopRao.jar <command> [-c <arg>] -g <arg> [-h] [-l <arg>]
+                 -n <arg> -o <arg>
+
+                             Options                     Since           Description     \s
+              -h, --help                                  --       Print this help message
+              -g, --grid <arg>                            --       Path to the input grid\s
+                                                                    IIDM file            \s
+              -n, --n1_definition <arg>                   --       Path to the N-1       \s
+                                                                    definition JSON file \s
+              -l, --lf_result <arg>                       --       Path to the load flow \s
+                                                                    results parquet file \s
+                                                                    (optional)           \s
+              -c, --crac_generation_parameters <arg>      --       Path to the crac      \s
+                                                                    generation parameters\s
+                                                                    JSON file (optional) \s
+              -o, --output <arg>                          --       Path to the desired   \s
+                                                                    output directory     \s
 
              """);
     }
