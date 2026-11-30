@@ -74,6 +74,7 @@ public class RedispatchComputationTest {
 
     @Test
     void runRedispatch2NodesWithSA() {
+        lfResult = null;
         RaoSummary raoSummary = compute();
 
         assertThat(raoSummary.isSecure()).isTrue();
