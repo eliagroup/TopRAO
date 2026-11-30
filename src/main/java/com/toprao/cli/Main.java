@@ -41,9 +41,8 @@ public final class Main {
             HelpFormatter formatter = HelpFormatter.builder().get();
 
             if (args.length == 0) {
-                System.out.println("No command provided, supported commands are \"crac\" or \"redispatch\"");
                 CommandLineHelper.printHelp(formatter, new Options());
-                return;
+                throw new UnsupportedOperationException("No command provided, supported commands are \"crac\" or \"redispatch\"");
             }
 
             String command = args[0];
@@ -57,8 +56,8 @@ public final class Main {
                     runRedispatch(cmdArgs);
                     break;
                 default:
-                    log.error("Command " + command + ". Supported commands are \"crac\" or \"redispatch\"");
                     CommandLineHelper.printHelp(formatter, new Options());
+                    throw new UnsupportedOperationException("Command " + command + ". Supported commands are \"crac\" or \"redispatch\"");
             }
         } catch (Exception e) {
             log.error(e.getMessage());
