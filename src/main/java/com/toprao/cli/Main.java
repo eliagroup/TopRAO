@@ -122,8 +122,9 @@ public final class Main {
             ToOpLfResult lfResult = InputFilesReader.readLfResult(opts.lfResultsFilePath);
             builder.setLfResult(lfResult);
         }
-
-        TopRaoCracCreator cracCreator = builder.build();
+        TopRaoCracCreator cracCreator = builder
+                .setAddFictGensToNetwork(false)
+                .build();
         Crac crac = cracCreator.create(network);
 
         Path outputDir = createOutputDir(opts.getOutputPath());
