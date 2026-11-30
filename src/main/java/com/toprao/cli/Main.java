@@ -67,7 +67,9 @@ public final class Main {
 
     static void runRedispatch(String[] args) {
         RedispatchCliOptions opts = CommandLineHelper.parseRedispatchCommandLineOptions(args, HelpFormatter.builder().get());
-        runRedispatch(opts);
+        if (opts != null) {
+            runRedispatch(opts);
+        }
     }
 
     static void runRedispatch(RedispatchCliOptions opts) {
@@ -105,7 +107,9 @@ public final class Main {
 
     static void generateCrac(String[] args) {
         CracGenerationCliOptions opts = CommandLineHelper.parseCracGenerationCommandLineOptions(args, HelpFormatter.builder().get());
-        generateCrac(opts);
+        if (opts != null) {
+            generateCrac(opts);
+        }
     }
 
     static void generateCrac(CracGenerationCliOptions opts) {
