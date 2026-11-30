@@ -96,10 +96,7 @@ public final class Main {
             builder.setLfResult(lfResult);
         }
 
-        Path resultsPath = Path.of(opts.getOutputPath());
-        if (resultsPath.toFile().mkdirs()) {
-            log.debug("Created results directory {}", resultsPath);
-        }
+        Path resultsPath = createOutputDir(opts.getOutputPath());
 
         RedispatchComputation computation = builder.build();
         RaoSummary raoSummary = computation.compute();
@@ -140,13 +137,21 @@ public final class Main {
         log.info("Nb of injection actions : {}", crac.getInjectionRangeActions().size());
         log.info("Nb of pst actions : {}", crac.getPstRangeActions().size());
 
-        // todo write crac
-        try (FileOutputStream outputStream = new FileOutputStream(opts.getOutputPath() + "/crac.json")) {
+        Path outputDir = createOutputDir(opts.getOutputPath());
+        try (FileOutputStream outputStream = new FileOutputStream(outputDir.resolve("crac.json").toString())) {
             crac.write("JSON", outputStream);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
 
+    }
+
+    private static Path createOutputDir(String outputPath) {
+        Path resultsPath = Path.of(outputPath);
+        if (resultsPath.toFile().mkdirs()) {
+            log.debug("Created results directory {}", resultsPath);
+        }
+        return resultsPath;
     }
 
 }
