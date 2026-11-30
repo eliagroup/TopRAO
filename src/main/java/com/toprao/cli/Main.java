@@ -38,31 +38,26 @@ public final class Main {
     private Main() { }
 
     public static void main(String[] args) {
-        try {
-            HelpFormatter formatter = HelpFormatter.builder().get();
+        HelpFormatter formatter = HelpFormatter.builder().get();
 
-            if (args.length == 0) {
+        if (args.length == 0) {
+            CommandLineHelper.printHelp(formatter, new Options());
+            throw new UnsupportedOperationException("No command provided, supported commands are \"crac\" or \"redispatch\"");
+        }
+
+        String command = args[0];
+        String[] cmdArgs = java.util.Arrays.copyOfRange(args, 1, args.length);
+
+        switch (command) {
+            case "crac":
+                generateCrac(cmdArgs);
+                break;
+            case "redispatch":
+                runRedispatch(cmdArgs);
+                break;
+            default:
                 CommandLineHelper.printHelp(formatter, new Options());
-                throw new UnsupportedOperationException("No command provided, supported commands are \"crac\" or \"redispatch\"");
-            }
-
-            String command = args[0];
-            String[] cmdArgs = java.util.Arrays.copyOfRange(args, 1, args.length);
-
-            switch (command) {
-                case "crac":
-                    generateCrac(cmdArgs);
-                    break;
-                case "redispatch":
-                    runRedispatch(cmdArgs);
-                    break;
-                default:
-                    CommandLineHelper.printHelp(formatter, new Options());
-                    throw new UnsupportedOperationException("Command " + command + ". Supported commands are \"crac\" or \"redispatch\"");
-            }
-        } catch (Exception e) {
-            log.error(e.getMessage());
-            System.exit(1);
+                throw new UnsupportedOperationException("Command " + command + " unsupported. Supported commands are \"crac\" or \"redispatch\"");
         }
     }
 
