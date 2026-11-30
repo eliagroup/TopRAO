@@ -115,9 +115,9 @@ public class CliTest {
                 "RD_GEN_GENERATOR_FR_1_preventive");
 
         InjectionRangeAction action = crac.getInjectionRangeAction("RD_GEN_GENERATOR_BE_1.1_preventive");
-        assertThat(action.getActivationCost().get()).isEqualTo(100);
-        assertThat(action.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(1);
-        assertThat(action.getVariationCost(VariationDirection.UP).get()).isEqualTo(1);
+        assertThat(action.getActivationCost()).contains(100.);
+        assertThat(action.getVariationCost(VariationDirection.DOWN)).contains(1.);
+        assertThat(action.getVariationCost(VariationDirection.UP)).contains(1.);
     }
 
     @Test
@@ -153,9 +153,9 @@ public class CliTest {
                 "RD_GEN_GENERATOR_FR_1_preventive");
 
         InjectionRangeAction action = crac.getInjectionRangeAction("RD_GEN_GENERATOR_BE_1.1_preventive");
-        assertThat(action.getActivationCost().get()).isEqualTo(100);
-        assertThat(action.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(2);
-        assertThat(action.getVariationCost(VariationDirection.UP).get()).isEqualTo(2);
+        assertThat(action.getActivationCost()).contains(100.);
+        assertThat(action.getVariationCost(VariationDirection.DOWN)).contains(2.);
+        assertThat(action.getVariationCost(VariationDirection.UP)).contains(2.);
     }
 
     @Test
