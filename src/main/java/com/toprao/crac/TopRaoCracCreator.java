@@ -63,6 +63,7 @@ public class TopRaoCracCreator implements CracCreator {
 
     @Override
     public Crac create(Network network) {
+        log.info("Generating Crac");
         if (toOpLfResult == null) {
             toOpLfResult = runSa(network, n1Definition, forcedActions);
         }
@@ -74,6 +75,14 @@ public class TopRaoCracCreator implements CracCreator {
 
         Crac crac = ccc.getCrac();
         addRedispatchActions(crac);
+
+        log.info("Crac generated");
+        log.info("Nb of CNECs : {}", crac.getCnecs().size());
+        log.info("Nb of preventive CNECs: {}", crac.getCnecs().stream().filter(c -> c.getState().isPreventive()).count());
+        log.info("Nb of curative CNECs : {}", crac.getCnecs().stream().filter(c -> !c.getState().isPreventive()).count());
+        log.info("Nb of injection actions : {}", crac.getInjectionRangeActions().size());
+        log.info("Nb of pst actions : {}", crac.getPstRangeActions().size());
+
         return crac;
     }
 
