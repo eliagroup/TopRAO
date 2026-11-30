@@ -22,6 +22,7 @@ import com.powsybl.openrao.data.crac.api.Identifiable;
 import com.powsybl.openrao.data.crac.api.parameters.CracCreationParameters;
 import com.powsybl.openrao.data.crac.api.range.RangeType;
 import com.powsybl.openrao.data.crac.api.rangeaction.InjectionRangeAction;
+import com.powsybl.openrao.data.crac.api.rangeaction.InjectionRangeActionAdder;
 import com.powsybl.openrao.data.crac.api.rangeaction.VariationDirection;
 import com.powsybl.openrao.data.crac.io.network.NetworkCracCreator;
 import com.powsybl.openrao.data.crac.io.network.parameters.CriticalElements;
@@ -63,6 +64,7 @@ public class TopRaoCracCreator implements CracCreator {
     @NonNull private ToOpN1Definition n1Definition;
     private ToOpLfResult toOpLfResult;
     @NonNull private RodaParameters forcedActions;
+    private boolean addFictGensToNetwork = true;
 
     public static final int SA_CPUS_COUNT = 1;
 
@@ -114,15 +116,41 @@ public class TopRaoCracCreator implements CracCreator {
                         && Double.isFinite(a.getVariationCostUp())
                         && Double.isFinite(a.getVariationCostDown())
                         && Double.isFinite(a.getActivePowerMax())
-                        && Double.isFinite(a.getActivePowerMin()))
-                .forEach(a -> addRedispatchActionAndFictGen(a, crac, network, actionByGenerator));
+                        && Double.isFinite(a.getActivePowerMin())
+                        && !a.getGeneratorDistributionKeys().isEmpty())
+                .forEach(a -> addRedispatchAction(a, crac, network, actionByGenerator));
     }
 
-    private void addRedispatchActionAndFictGen(RedispatchAction action, Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
+    private void addRedispatchAction(RedispatchAction inputAction, Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
+        List<String> gensNotFound = getGensNotFound(inputAction, crac, network, actionByGenerator);
+        if (!gensNotFound.isEmpty()) {
+            log.error("Generator(s) {} does not exist, action {} ignored", gensNotFound, inputAction.getId());
+            return;
+        }
+
+        var actionAdder = crac.newInjectionRangeAction()
+                .withId(inputAction.getId())
+                .withActivationCost(inputAction.getActivationCost())
+                .withVariationCost(inputAction.getVariationCostUp(), VariationDirection.UP)
+                .withVariationCost(inputAction.getVariationCostDown(), VariationDirection.DOWN)
+                .newOnInstantUsageRule()
+                    .withInstant(PREVENTIVE)
+                    .add();
+
+        if (addFictGensToNetwork) {
+            createWithFictGens(inputAction, network, actionAdder);
+        } else {
+            createWithInputGens(inputAction, actionAdder);
+        }
+
+        actionAdder.add();
+    }
+
+    private static @NonNull List<String> getGensNotFound(RedispatchAction inputAction, Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
         List<String> gensNotFound = new ArrayList<>();
 
         // Check if generators exist and remove the action if it was created by the network crac creation
-        action.getGeneratorDistributionKeys().forEach((id, key) -> {
+        inputAction.getGeneratorDistributionKeys().forEach((id, key) -> {
             Generator generator = network.getGenerator(id);
             if (generator == null) {
                 gensNotFound.add(id);
@@ -131,30 +159,35 @@ public class TopRaoCracCreator implements CracCreator {
                         .ifPresent(a -> crac.removeInjectionRangeAction(a.getId()));
             }
         });
+        return gensNotFound;
+    }
 
-        if (!gensNotFound.isEmpty()) {
-            log.error("Generator(s) {} does not exist, action {} ignored", gensNotFound, action.getId());
-            return;
-        }
+    private static void createWithInputGens(RedispatchAction inputAction, InjectionRangeActionAdder actionAdder) {
+        inputAction.getGeneratorDistributionKeys().forEach((genId, key) -> {
+            actionAdder.withNetworkElementAndKey(key, genId);
+        });
+        actionAdder
+                .newRange()
+                .withMax(inputAction.getActivePowerMax())
+                .withMin(inputAction.getActivePowerMin())
+                .withRangeType(RangeType.ABSOLUTE)
+                .add();
+    }
 
-        var actionAdder = crac.newInjectionRangeAction()
-                .withId(action.getId())
-                .withActivationCost(action.getActivationCost())
-                .withVariationCost(action.getVariationCostUp(), VariationDirection.UP)
-                .withVariationCost(action.getVariationCostDown(), VariationDirection.DOWN)
-                .newOnInstantUsageRule()
-                    .withInstant(PREVENTIVE)
-                    .add();
-
-        action.getGeneratorDistributionKeys().forEach((genId, key) -> {
-            Generator fictGen = createFictitiousGenerator(action, network, genId);
+    private void createWithFictGens(RedispatchAction inputAction, Network network, InjectionRangeActionAdder actionAdder) {
+        inputAction.getGeneratorDistributionKeys().forEach((genId, key) -> {
+            Generator fictGen = createFictitiousGenerator(inputAction, network, genId);
             actionAdder.withNetworkElementAndKey(key, fictGen.getId());
         });
+        addActionRangeWithFictGens(actionAdder, inputAction, network);
+    }
 
-        double pMin;
+    private void addActionRangeWithFictGens(InjectionRangeActionAdder actionAdder, RedispatchAction action, Network network) {
         double pMax;
+        double pMin;
 
         if (action.getGeneratorDistributionKeys().size() == 1) {
+            // When the action is on 1 generator
             Generator gen = network.getGenerator(action.getGeneratorDistributionKeys().keySet().stream().findFirst().get());
             double targetP = gen.getTargetP();
 
@@ -166,6 +199,7 @@ public class TopRaoCracCreator implements CracCreator {
                 pMax = gen.getMaxP() - targetP;
             }
         } else {
+            // When action has multiple generators (case with 0 filtered before)
             // As an approximation, will consider that the setpoint is in the middle of the limits
             double range = action.getActivePowerMax() - action.getActivePowerMin();
             pMin = -range / 2;
@@ -174,11 +208,13 @@ public class TopRaoCracCreator implements CracCreator {
 
         actionAdder
                 .newRange()
-                    .withMax(pMax)
-                    .withMin(pMin)
-                    .withRangeType(RangeType.ABSOLUTE)
-                    .add()
+                .withMax(pMax)
+                .withMin(pMin)
+                .withRangeType(RangeType.ABSOLUTE)
                 .add();
+    }
+
+    private record ActionRangeP(double pMin, double pMax) {
     }
 
     private static Generator createFictitiousGenerator(RedispatchAction action, Network network, String genId) {
