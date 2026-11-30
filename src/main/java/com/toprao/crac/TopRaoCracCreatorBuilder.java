@@ -18,8 +18,8 @@ import java.util.List;
 public class TopRaoCracCreatorBuilder {
     ToOpN1Definition n1Definition;
     ToOpLfResult lfResult = null;
-    RodaParameters forcedActions = new RodaParameters(List.of());
-    CracGenerationParameters cracGenerationParameters = new CracGenerationParameters();
+    RodaParameters forcedActions = null;
+    CracGenerationParameters cracGenerationParameters = null;
     boolean addFictGensToNetwork = true;
 
     public TopRaoCracCreatorBuilder(ToOpN1Definition n1Definition) {
@@ -48,6 +48,14 @@ public class TopRaoCracCreatorBuilder {
     }
 
     public TopRaoCracCreator build() {
+        if (forcedActions == null) {
+            forcedActions = new RodaParameters(List.of());
+        }
+
+        if (cracGenerationParameters == null) {
+            cracGenerationParameters = new CracGenerationParameters();
+        }
+
         return new TopRaoCracCreator(cracGenerationParameters, n1Definition, lfResult, forcedActions, addFictGensToNetwork);
     }
 }
