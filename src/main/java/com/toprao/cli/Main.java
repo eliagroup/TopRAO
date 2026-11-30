@@ -114,8 +114,6 @@ public final class Main {
     }
 
     static void generateCrac(CracGenerationCliOptions opts) {
-        // todo move logs elsewhere
-        log.info("Generating Crac");
         Network network = InputFilesReader.readNetwork(opts.getNetworkFilePath());
         ToOpN1Definition n1Definition = InputFilesReader.readN1Definition(opts.getN1DefFilePath());
 
@@ -132,14 +130,6 @@ public final class Main {
 
         TopRaoCracCreator cracCreator = builder.build();
         Crac crac = cracCreator.create(network);
-
-        // todo move elsewhere
-        log.info("Crac generated");
-        log.info("Nb of CNECs : {}", crac.getCnecs().size());
-        log.info("Nb of preventive CNECs: {}", crac.getCnecs().stream().filter(c -> c.getState().isPreventive()).count());
-        log.info("Nb of curative CNECs : {}", crac.getCnecs().stream().filter(c -> !c.getState().isPreventive()).count());
-        log.info("Nb of injection actions : {}", crac.getInjectionRangeActions().size());
-        log.info("Nb of pst actions : {}", crac.getPstRangeActions().size());
 
         Path outputDir = createOutputDir(opts.getOutputPath());
         try (FileOutputStream outputStream = new FileOutputStream(outputDir.resolve("crac.json").toString())) {
