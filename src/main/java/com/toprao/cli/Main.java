@@ -14,6 +14,7 @@ import com.powsybl.openrao.data.crac.api.Crac;
 import com.powsybl.openrao.raoapi.parameters.RaoParameters;
 import com.powsybl.openrao.roda.parameters.RodaParameters;
 import com.toprao.JsonUtils;
+import com.toprao.TopRaoException;
 import com.toprao.crac.CracGenerationParameters;
 import com.toprao.crac.TopRaoCracCreator;
 import com.toprao.crac.TopRaoCracCreatorBuilder;
@@ -144,9 +145,8 @@ public final class Main {
         try (FileOutputStream outputStream = new FileOutputStream(outputDir.resolve("crac.json").toString())) {
             crac.write("JSON", outputStream);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new TopRaoException(e);
         }
-
     }
 
     private static Path createOutputDir(String outputPath) {
