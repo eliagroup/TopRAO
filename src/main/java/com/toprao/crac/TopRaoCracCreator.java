@@ -105,7 +105,7 @@ public class TopRaoCracCreator implements CracCreator {
     }
 
     private void addForcedRedispatchActions(Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
-        if (!cracGenerationParameters.isRedispatchActionsActive() || cracGenerationParameters.getRedispatchActions().isEmpty()) {
+        if (cracGenerationParameters.getRedispatchActions().isEmpty()) {
             log.info("No specific redispatch actions added (redispatch actions active: {}, redispatch actions size: {})", cracGenerationParameters.isRedispatchActionsActive(), cracGenerationParameters.getRedispatchActions().size());
             return;
         }
