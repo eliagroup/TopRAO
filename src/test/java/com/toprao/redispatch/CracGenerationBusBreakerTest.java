@@ -9,10 +9,10 @@
 
 package com.toprao.redispatch;
 
-import com.powsybl.iidm.network.Branch;
 import com.powsybl.iidm.network.Country;
-import com.powsybl.iidm.network.Network;
+import com.powsybl.iidm.network.Generator;
 import com.powsybl.openrao.data.crac.api.Crac;
+import com.powsybl.openrao.data.crac.api.NetworkElement;
 import com.powsybl.openrao.data.crac.api.cnec.Cnec;
 import com.powsybl.openrao.data.crac.api.range.RangeType;
 import com.powsybl.openrao.data.crac.api.range.StandardRange;
@@ -37,42 +37,30 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class CracGenerationTest {
+public class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
-    private Network network;
-
-    ToOpGridElement branch1;
-    ToOpContingency contingency1;
-    ToOpContingency contingency2;
-    private ToOpN1Definition n1Definition;
-    private ToOpLfResult lfResult;
-    private CracGenerationParameters parameters;
-
-    private CracCreator initFourBus() {
+    private CracCreator initFourBus(boolean fictGens) {
         network = TestNetworkFactory.createFourBusNetwork();
-
         parameters = new CracGenerationParameters();
-
         branch1 = toGridElement(network.getLine("l14"));
 
-        ToOpContingency basecase = new ToOpContingency("BASECASE", null, List.of());
+        ToOpContingency baseCase = new ToOpContingency("BASECASE", null, List.of());
         contingency1 = toContingency(network.getLine("l12"));
         contingency2 = toContingency(network.getLine("l13"));
 
         List<ToOpGridElement> monitoredElements = List.of(branch1);
-        List<ToOpContingency> contingencies = List.of(basecase, contingency1, contingency2);
+        List<ToOpContingency> contingencies = List.of(baseCase, contingency1, contingency2);
 
         n1Definition = new ToOpN1Definition(monitoredElements, contingencies, null);
 
-        List<ToOpCnecResult> cnecResults = List.of(baseCaseResult(branch1, 0.8, 40),
+        lfResult = new ToOpLfResult(List.of(baseCaseResult(branch1, 0.8, 40),
                 contingencyResult(branch1, contingency1, 0.92, 46),
-                contingencyResult(branch1, contingency2, 0.98, 49));
-
-        lfResult = new ToOpLfResult(cnecResults);
+                contingencyResult(branch1, contingency2, 0.98, 49)));
 
         return new TopRaoCracCreatorBuilder(n1Definition)
                 .setCracGenerationParameters(parameters)
                 .setLfResult(lfResult)
+                .setAddFictGensToNetwork(fictGens)
                 .build();
     }
 
@@ -80,18 +68,16 @@ public class CracGenerationTest {
         network = TestNetworkFactory.createWithPst();
 
         branch1 = toGridElement(network.getLine("L2"));
+        List<ToOpGridElement> monitoredElements = List.of(branch1);
+
         ToOpContingency basecase = new ToOpContingency("BASECASE", null, List.of());
         contingency1 = toContingency(network.getLine("L1"));
-
-        List<ToOpGridElement> monitoredElements = List.of(branch1);
         List<ToOpContingency> contingencies = List.of(basecase, contingency1);
 
         n1Definition = new ToOpN1Definition(monitoredElements, contingencies, null);
 
-        List<ToOpCnecResult> cnecResults = List.of(baseCaseResult(branch1, 0.8, 40),
-                contingencyResult(branch1, contingency1, 0.92, 46));
-
-        lfResult = new ToOpLfResult(cnecResults);
+        lfResult = new ToOpLfResult(List.of(baseCaseResult(branch1, 0.8, 40),
+                contingencyResult(branch1, contingency1, 0.92, 46)));
 
         parameters = new CracGenerationParameters();
         parameters.setRedispatchActionsActive(false);
@@ -104,7 +90,7 @@ public class CracGenerationTest {
 
     @Test
     void defaultParameters() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         Crac crac = cracCreator.create(network);
 
         // Preventive cnec is kept
@@ -130,7 +116,7 @@ public class CracGenerationTest {
 
     @Test
     void allContingencyCnecsFiltered() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         parameters.setAffectedCnecMinActivePowerDiff(10);
         parameters.setAffectedCnecMinLoadingDiff(0.3);
         Crac crac = cracCreator.create(network);
@@ -140,7 +126,7 @@ public class CracGenerationTest {
 
     @Test
     void cnecFilteredByLoading() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         parameters.setAffectedCnecMinActivePowerDiff(0);
         parameters.setAffectedCnecMinLoadingDiff(0.13);
         Crac crac = cracCreator.create(network);
@@ -153,7 +139,7 @@ public class CracGenerationTest {
 
     @Test
     void cnecFilteredByActivePower() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         parameters.setAffectedCnecMinActivePowerDiff(7);
         parameters.setAffectedCnecMinLoadingDiff(0);
         Crac crac = cracCreator.create(network);
@@ -168,7 +154,7 @@ public class CracGenerationTest {
      * Tests that a branch is kept in the CRAC if the loading exceeds the threshold only on one side
      */
     void keepBranchHasRequiredDiffOnOneSide() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         parameters.setAffectedCnecMinActivePowerDiff(7);
         List<ToOpCnecResult> cnecResults = List.of(baseCaseResult(branch1, 1, 0.8, 40),
                 baseCaseResult(branch1, 2, 0.8, 40),
@@ -194,7 +180,7 @@ public class CracGenerationTest {
 
     @Test
     void monitoredBranchIgnoredWhenNoLimits() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         network.getLine("l14").getOrCreateSelectedOperationalLimitsGroup1().removeActivePowerLimits();
         network.getLine("l14").getOrCreateSelectedOperationalLimitsGroup2().removeActivePowerLimits();
         Crac crac = cracCreator.create(network);
@@ -203,7 +189,7 @@ public class CracGenerationTest {
 
     @Test
     void monitoredBranchOneSideLimitAccepted() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         network.getLine("l14").getOrCreateSelectedOperationalLimitsGroup1().removeActivePowerLimits();
         Crac crac = cracCreator.create(network);
         assertThat(crac.getCnecs()).hasSize(3);
@@ -211,7 +197,7 @@ public class CracGenerationTest {
 
     @Test
     void monitoredBranchCurrentLimitsAccepted() {
-        initFourBus();
+        initFourBus(false);
         network.getLine("l14").getOrCreateSelectedOperationalLimitsGroup1().removeActivePowerLimits();
         network.getLine("l14").getOrCreateSelectedOperationalLimitsGroup1().newCurrentLimits().setPermanentLimit(2).add();
         CracCreator cracCreator = new TopRaoCracCreatorBuilder(n1Definition)
@@ -224,7 +210,7 @@ public class CracGenerationTest {
 
     @Test
     void generatorRemedialActions() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         Crac crac = cracCreator.create(network);
 
         RangeAction<?> actionG1 = crac.getRangeAction("RD_GEN_g1_preventive");
@@ -244,7 +230,7 @@ public class CracGenerationTest {
 
     @Test
     void generatorRemedialActionsDeactivated() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         parameters.setRedispatchActionsActive(false);
         Crac crac = cracCreator.create(network);
         assertThat(crac.getRangeActions()).isEmpty();
@@ -252,7 +238,7 @@ public class CracGenerationTest {
 
     @Test
     void generatorRemedialActionsSetPointsFixed() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         Crac crac = cracCreator.create(network);
 
         InjectionRangeAction actionG1 = crac.getInjectionRangeAction("RD_GEN_g1_preventive");
@@ -271,7 +257,7 @@ public class CracGenerationTest {
 
     @Test
     void generatorRemedialActionsDefaultCosts() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         Crac crac = cracCreator.create(network);
 
         InjectionRangeAction actionG1 = crac.getInjectionRangeAction("RD_GEN_g1_preventive");
@@ -283,7 +269,7 @@ public class CracGenerationTest {
 
     @Test
     void generatorRemedialActionsCosts() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         parameters.setRedispatchCostUp(2);
         parameters.setRedispatchCostDown(3);
         parameters.setRedispatchActivationCost(33);
@@ -299,7 +285,7 @@ public class CracGenerationTest {
 
     @Test
     void generatorRemedialActionsRequestedMaxP() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         parameters.setRedispatchGeneratorRequiredMaxP(65);
         Crac crac = cracCreator.create(network);
         assertThat(crac.getRangeActions()).isEmpty();
@@ -315,7 +301,7 @@ public class CracGenerationTest {
 
     @Test
     void generatorRemedialActionsCountries() {
-        CracCreator cracCreator = initFourBus();
+        CracCreator cracCreator = initFourBus(false);
         // TODO add same test for psts
         parameters.setRedispatchActionsCountries(Set.of(Country.FR));
         Crac crac = cracCreator.create(network);
@@ -327,10 +313,11 @@ public class CracGenerationTest {
     }
 
     @Test
-    void redispatchRemedialActionsFromList() {
-        CracCreator cracCreator = initFourBus();
+    void forcedRedispatchAction() {
+        CracCreator cracCreator = initFourBus(false);
+        parameters.setRedispatchActionsActive(false);
         parameters.setRedispatchActions(List.of(
-                new RedispatchAction("g1", Map.of("g1", 1.), 20, 2, 2.1, 25, 20)));
+                new RedispatchAction("g1", Map.of("g1", 1.), 20, 2, 3, 35, 20)));
         Crac crac = cracCreator.create(network);
 
         InjectionRangeAction actionG1 = crac.getInjectionRangeAction("g1");
@@ -339,21 +326,23 @@ public class CracGenerationTest {
 
         assertThat(actionG1.getActivationCost().get()).isEqualTo(20);
         assertThat(actionG1.getVariationCost(VariationDirection.UP).get()).isEqualTo(2);
-        assertThat(actionG1.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(2.1);
+        assertThat(actionG1.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(3);
 
         assertThat(actionG1.getRanges()).hasSize(1);
         StandardRange standardRange = actionG1.getRanges().get(0);
-        assertThat(standardRange.getMax()).isEqualTo(25);
-        assertThat(standardRange.getMin()).isEqualTo(20);
         assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
         assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
+
+        assertThat(standardRange.getMax()).isEqualTo(35);
+        assertThat(standardRange.getMin()).isEqualTo(20);
     }
 
     @Test
-    void redispatchRemedialActionsFromListMultiNode() {
-        CracCreator cracCreator = initFourBus();
+    void forcedRedispatchActionMultiNode() {
+        CracCreator cracCreator = initFourBus(false);
+        parameters.setRedispatchActionsActive(false);
         parameters.setRedispatchActions(List.of(
-                new RedispatchAction("action_1", Map.of("g1", 0.5, "g4", 0.5), 20, 2, 2.1, 25, 20)));
+                new RedispatchAction("action_1", Map.of("g1", 0.5, "g4", 0.5), 20, 2, 3, 35, 20)));
         Crac crac = cracCreator.create(network);
 
         InjectionRangeAction actionG1 = crac.getInjectionRangeAction("action_1");
@@ -362,17 +351,84 @@ public class CracGenerationTest {
 
         assertThat(actionG1.getActivationCost().get()).isEqualTo(20);
         assertThat(actionG1.getVariationCost(VariationDirection.UP).get()).isEqualTo(2);
-        assertThat(actionG1.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(2.1);
+        assertThat(actionG1.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(3);
 
         assertThat(actionG1.getRanges()).hasSize(1);
         StandardRange standardRange = actionG1.getRanges().get(0);
-        assertThat(standardRange.getMax()).isEqualTo(25);
-        assertThat(standardRange.getMin()).isEqualTo(20);
         assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
         assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
 
-        assertThat(network.getGenerator("action_1_g1")).isNotNull();
-        assertThat(network.getGenerator("action_1_g4")).isNotNull();
+        assertThat(standardRange.getMax()).isEqualTo(35);
+        assertThat(standardRange.getMin()).isEqualTo(20);
+    }
+
+    @Test
+    void fictitiousGeneratorsCreation() {
+        CracCreator cracCreator = initFourBus(true);
+
+        parameters.setRedispatchActions(List.of(
+                new RedispatchAction("action_1", Map.of("g1", 1.), 20, 2, 2, 35, 20)));
+        Crac crac = cracCreator.create(network);
+
+        Generator g1 = network.getGenerator("g1");
+        Generator fictG1 = network.getGenerator("action_1_g1");
+
+        NetworkElement genAction1 = crac.getInjectionRangeAction("action_1").getInjectionDistributionKeys().keySet().stream().findFirst().orElseThrow();
+        assertThat(genAction1.getId()).isEqualTo(fictG1.getId());
+
+        // Fictitious gen is on the same electrical node as the initial one
+        assertThat(fictG1.getTerminal().getBusView().getBus()).isNotNull();
+        assertThat(fictG1.getTerminal().getBusView().getBus()).isEqualTo(g1.getTerminal().getBusView().getBus());
+    }
+
+    @Test
+    void forcedRedispatchActionFictGens() {
+        CracCreator cracCreator = initFourBus(true);
+        parameters.setRedispatchActions(List.of(
+                new RedispatchAction("action_1", Map.of("g1", 1.), 20, 2, 2, 35, 20)));
+        Crac crac = cracCreator.create(network);
+
+        InjectionRangeAction actionG1 = crac.getInjectionRangeAction("action_1");
+
+        assertThat(actionG1.getRanges()).hasSize(1);
+        StandardRange standardRange = actionG1.getRanges().get(0);
+        assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
+        assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
+
+        // Range adapted from initial gen with target 30 to fict gen with target 0 (35 - 30 = 5,  20 - 30 = -10)
+        assertThat(standardRange.getMax()).isEqualTo(5);
+        assertThat(standardRange.getMin()).isEqualTo(-10);
+    }
+
+    @Test
+    void forcedRedispatchActionMultiNodeFictGens() {
+        CracCreator cracCreator = initFourBus(true);
+        parameters.setRedispatchActionsActive(false);
+        parameters.setRedispatchActions(List.of(
+                new RedispatchAction("action_1", Map.of("g1", 0.5, "g4", 0.5), 20, 2, 3, 35, 20)));
+        Crac crac = cracCreator.create(network);
+
+        InjectionRangeAction actionG1 = crac.getInjectionRangeAction("action_1");
+
+        assertThat(actionG1.getRanges()).hasSize(1);
+        StandardRange standardRange = actionG1.getRanges().get(0);
+        assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
+        assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
+
+        assertThat(standardRange.getMax()).isEqualTo(35);
+        assertThat(standardRange.getMin()).isEqualTo(20);
+    }
+
+    @Test
+    void generatedAndForcedActions() {
+        CracCreator cracCreator = initFourBus(false);
+        parameters.setRedispatchActions(List.of(
+                new RedispatchAction("action_g1", Map.of("g1", 1.), 20, 2, 2, 35, 20)));
+        Crac crac = cracCreator.create(network);
+
+        assertThat(crac.getRangeActions()).hasSize(2);
+        assertThat(crac.getInjectionRangeAction("RD_GEN_g4_preventive")).isNotNull(); // generated from network
+        assertThat(crac.getInjectionRangeAction("action_g1")).isNotNull(); // forced action (the generated one has been removed)
     }
 
     @Test
@@ -406,29 +462,5 @@ public class CracGenerationTest {
     // todo test pst actions countries filter
 
     // todo test pst as monitored element + contingency + one of those and RA
-
-    ToOpGridElement toGridElement(Branch<?> branch) {
-        return new ToOpGridElement(branch.getId(), branch.getNameOrId(), "branch", branch.getType().name());
-    }
-
-    ToOpContingency toContingency(Branch<?> branch) {
-        return new ToOpContingency("CO_" + branch.getId(), "CO " + branch.getNameOrId(), List.of(toGridElement(branch)));
-    }
-
-    ToOpCnecResult baseCaseResult(ToOpGridElement gridElement, double loading, double p) {
-        return baseCaseResult(gridElement, 1, loading, p);
-    }
-
-    ToOpCnecResult baseCaseResult(ToOpGridElement gridElement, int side, double loading, double p) {
-        return new ToOpCnecResult(gridElement.getId(), "BASECASE", side, loading, p);
-    }
-
-    ToOpCnecResult contingencyResult(ToOpGridElement gridElement, ToOpContingency contingency, double loading, double p) {
-        return contingencyResult(gridElement, contingency, 1, loading, p);
-    }
-
-    ToOpCnecResult contingencyResult(ToOpGridElement gridElement, ToOpContingency contingency, int side, double loading, double p) {
-        return new ToOpCnecResult(gridElement.getId(), contingency.getId(), side, loading, p);
-    }
 
 }
