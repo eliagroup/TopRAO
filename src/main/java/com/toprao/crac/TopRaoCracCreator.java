@@ -214,9 +214,6 @@ public class TopRaoCracCreator implements CracCreator {
                 .add();
     }
 
-    private record ActionRangeP(double pMin, double pMax) {
-    }
-
     private static Generator createFictitiousGenerator(RedispatchAction action, Network network, String genId) {
         Generator originalGen = network.getGenerator(genId);
         VoltageLevel voltageLevel = originalGen.getTerminal().getVoltageLevel();
