@@ -116,13 +116,12 @@ public class TopRaoCracCreator implements CracCreator {
                         && Double.isFinite(a.getVariationCostUp())
                         && Double.isFinite(a.getVariationCostDown())
                         && Double.isFinite(a.getActivePowerMax())
-                        && Double.isFinite(a.getActivePowerMin())
-                        && !a.getGeneratorDistributionKeys().isEmpty())
+                        && Double.isFinite(a.getActivePowerMin()))
                 .forEach(a -> addRedispatchAction(a, crac, network, actionByGenerator));
     }
 
     private void addRedispatchAction(RedispatchAction inputAction, Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
-        List<String> gensNotFound = getGensNotFound(inputAction, crac, network, actionByGenerator);
+        List<String> gensNotFound = checkGenerators(inputAction, crac, network, actionByGenerator);
         if (!gensNotFound.isEmpty()) {
             log.error("Generator(s) {} does not exist, action {} ignored", gensNotFound, inputAction.getId());
             return;
@@ -146,7 +145,7 @@ public class TopRaoCracCreator implements CracCreator {
         actionAdder.add();
     }
 
-    private static @NonNull List<String> getGensNotFound(RedispatchAction inputAction, Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
+    private static @NonNull List<String> checkGenerators(RedispatchAction inputAction, Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
         List<String> gensNotFound = new ArrayList<>();
 
         // Check if generators exist and remove the action if it was created by the network crac creation
