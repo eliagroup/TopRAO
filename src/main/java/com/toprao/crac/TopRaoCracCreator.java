@@ -9,27 +9,41 @@
 
 package com.toprao.crac;
 
+import com.powsybl.action.Action;
 import com.powsybl.contingency.ContingencyElement;
 import com.powsybl.iidm.network.Generator;
 import com.powsybl.iidm.network.IdentifiableType;
 import com.powsybl.iidm.network.Network;
+import com.powsybl.iidm.network.TopologyKind;
+import com.powsybl.iidm.network.VoltageLevel;
 import com.powsybl.openrao.data.crac.api.Crac;
 import com.powsybl.openrao.data.crac.api.CracCreationContext;
+import com.powsybl.openrao.data.crac.api.Identifiable;
 import com.powsybl.openrao.data.crac.api.parameters.CracCreationParameters;
 import com.powsybl.openrao.data.crac.api.range.RangeType;
+import com.powsybl.openrao.data.crac.api.rangeaction.InjectionRangeAction;
+import com.powsybl.openrao.data.crac.api.rangeaction.InjectionRangeActionAdder;
 import com.powsybl.openrao.data.crac.api.rangeaction.VariationDirection;
 import com.powsybl.openrao.data.crac.io.network.NetworkCracCreator;
 import com.powsybl.openrao.data.crac.io.network.parameters.CriticalElements;
 import com.powsybl.openrao.data.crac.io.network.parameters.NetworkCracCreationParameters;
 import com.powsybl.openrao.data.crac.io.network.parameters.PstRangeActions;
 import com.powsybl.openrao.data.crac.io.network.parameters.RangeActionCosts;
+import com.powsybl.openrao.roda.parameters.RodaParameters;
+import com.powsybl.security.PostContingencyComputationStatus;
+import com.powsybl.security.SecurityAnalysisResult;
+import com.powsybl.security.results.PostContingencyResult;
+import com.toprao.sa.SaResultsConverter;
+import com.toprao.sa.SecurityAnalysisRunner;
 import com.toprao.toop.data.ToOpCnecResult;
 import com.toprao.toop.data.ToOpLfResult;
 import com.toprao.toop.data.ToOpN1Definition;
 import lombok.AllArgsConstructor;
+import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,23 +60,53 @@ public class TopRaoCracCreator implements CracCreator {
     private static final String BASE_CASE_ID = "BASECASE";
     private static final Double CRITICAL_ELEMENTS_OPTIMIZED_MIN_V = null;
 
-    private CracGenerationParameters cracGenerationParameters;
-    private ToOpN1Definition n1Definition;
+    @NonNull private CracGenerationParameters cracGenerationParameters;
+    @NonNull private ToOpN1Definition n1Definition;
     private ToOpLfResult toOpLfResult;
+    @NonNull private RodaParameters forcedActions;
+    private boolean addFictGensToNetwork = true;
+
+    public static final int SA_CPUS_COUNT = 1;
 
     @Override
-    public Crac generateCrac(Network network) {
+    public Crac create(Network network) {
+        log.info("Generating Crac");
+        if (toOpLfResult == null) {
+            toOpLfResult = runSa(network, n1Definition, forcedActions);
+        }
+        toOpLfResult.validateCnecResults(n1Definition);
+
         CracCreationParameters cracCreationParameters = getCracCreationParameters();
+
         CracCreationContext ccc = NetworkCracCreator.createCrac(network, cracCreationParameters);
         ccc.getCreationReport().printCreationReport();
 
         Crac crac = ccc.getCrac();
-        addRedispatchActions(crac);
+        Map<String, InjectionRangeAction> actionByGenerator = mapActionsByGenerator(crac);
+        addForcedRedispatchActions(crac, network, actionByGenerator);
+
+        log.info("Crac generated");
+        log.info("Nb of CNECs : {}", crac.getCnecs().size());
+        log.info("Nb of preventive CNECs: {}", crac.getCnecs().stream().filter(c -> c.getState().isPreventive()).count());
+        log.info("Nb of curative CNECs : {}", crac.getCnecs().stream().filter(c -> !c.getState().isPreventive()).count());
+        log.info("Nb of injection actions : {}", crac.getInjectionRangeActions().size());
+        log.info("Nb of pst actions : {}", crac.getPstRangeActions().size());
+
         return crac;
     }
 
-    private void addRedispatchActions(Crac crac) {
-        if (!cracGenerationParameters.isRedispatchActionsActive() || cracGenerationParameters.getRedispatchActions().isEmpty()) {
+    private Map<String, InjectionRangeAction> mapActionsByGenerator(Crac crac) {
+        return crac.getInjectionRangeActions().stream()
+                .collect(Collectors.toMap(a -> a.getInjectionDistributionKeys().keySet().stream()
+                                .findFirst()
+                                .map(Identifiable::getId)
+                                .orElse(null),
+                        a -> a));
+    }
+
+    private void addForcedRedispatchActions(Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
+        if (cracGenerationParameters.getRedispatchActions().isEmpty()) {
+            log.info("No specific redispatch actions added (redispatch actions active: {}, redispatch actions size: {})", cracGenerationParameters.isRedispatchActionsActive(), cracGenerationParameters.getRedispatchActions().size());
             return;
         }
 
@@ -73,27 +117,127 @@ public class TopRaoCracCreator implements CracCreator {
                         && Double.isFinite(a.getVariationCostDown())
                         && Double.isFinite(a.getActivePowerMax())
                         && Double.isFinite(a.getActivePowerMin()))
-                .forEach(a -> addRedispatchAction(a, crac));
+                .forEach(a -> addRedispatchAction(a, crac, network, actionByGenerator));
     }
 
-    private void addRedispatchAction(RedispatchAction action, Crac crac) {
+    private void addRedispatchAction(RedispatchAction inputAction, Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
+        List<String> gensNotFound = checkGenerators(inputAction, crac, network, actionByGenerator);
+        if (!gensNotFound.isEmpty()) {
+            log.error("Generator(s) {} does not exist, action {} ignored", gensNotFound, inputAction.getId());
+            return;
+        }
+
         var actionAdder = crac.newInjectionRangeAction()
-                .withId(action.getId())
-                .withActivationCost(action.getActivationCost())
-                .withVariationCost(action.getVariationCostUp(), VariationDirection.UP)
-                .withVariationCost(action.getVariationCostDown(), VariationDirection.DOWN)
+                .withId(inputAction.getId())
+                .withActivationCost(inputAction.getActivationCost())
+                .withVariationCost(inputAction.getVariationCostUp(), VariationDirection.UP)
+                .withVariationCost(inputAction.getVariationCostDown(), VariationDirection.DOWN)
                 .newOnInstantUsageRule()
                     .withInstant(PREVENTIVE)
-                    .add()
-                .newRange()
-                    .withMax(action.getActivePowerMax())
-                    .withMin(action.getActivePowerMin())
-                    .withRangeType(RangeType.ABSOLUTE)
                     .add();
-        action.getGeneratorDistributionKeys().forEach((id, key) ->
-                actionAdder.withNetworkElementAndKey(key, id)
-        );
+
+        if (addFictGensToNetwork) {
+            createWithFictGens(inputAction, network, actionAdder);
+        } else {
+            createWithInputGens(inputAction, actionAdder);
+        }
+
         actionAdder.add();
+    }
+
+    private static @NonNull List<String> checkGenerators(RedispatchAction inputAction, Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
+        List<String> gensNotFound = new ArrayList<>();
+
+        // Check if generators exist and remove the action if it was created by the network crac creation
+        inputAction.getGeneratorDistributionKeys().forEach((id, key) -> {
+            Generator generator = network.getGenerator(id);
+            if (generator == null) {
+                gensNotFound.add(id);
+            } else {
+                Optional.ofNullable(actionByGenerator.get(generator.getId()))
+                        .ifPresent(a -> crac.removeInjectionRangeAction(a.getId()));
+            }
+        });
+        return gensNotFound;
+    }
+
+    private static void createWithInputGens(RedispatchAction inputAction, InjectionRangeActionAdder actionAdder) {
+        inputAction.getGeneratorDistributionKeys().forEach((genId, key) -> {
+            actionAdder.withNetworkElementAndKey(key, genId);
+        });
+        actionAdder
+                .newRange()
+                .withMax(inputAction.getActivePowerMax())
+                .withMin(inputAction.getActivePowerMin())
+                .withRangeType(RangeType.ABSOLUTE)
+                .add();
+    }
+
+    private void createWithFictGens(RedispatchAction inputAction, Network network, InjectionRangeActionAdder actionAdder) {
+        inputAction.getGeneratorDistributionKeys().forEach((genId, key) -> {
+            Generator fictGen = createFictitiousGenerator(inputAction, network, genId);
+            actionAdder.withNetworkElementAndKey(key, fictGen.getId());
+        });
+        addActionRangeWithFictGens(actionAdder, inputAction, network);
+    }
+
+    private void addActionRangeWithFictGens(InjectionRangeActionAdder actionAdder, RedispatchAction action, Network network) {
+        double pMax;
+        double pMin;
+
+        if (action.getGeneratorDistributionKeys().size() == 1) {
+            // When the action is on 1 generator
+            Generator gen = network.getGenerator(action.getGeneratorDistributionKeys().keySet().stream().findFirst().get());
+            double targetP = gen.getTargetP();
+
+            pMin = action.getActivePowerMin() - targetP;
+            pMax = action.getActivePowerMax() - targetP;
+
+            if (targetP > action.getActivePowerMax() || targetP < action.getActivePowerMin()) {
+                pMin = gen.getMinP() - targetP;
+                pMax = gen.getMaxP() - targetP;
+            }
+        } else {
+            // When action has multiple generators (case with 0 filtered before)
+            // As an approximation, will consider that the setpoint is in the middle of the limits
+            double range = action.getActivePowerMax() - action.getActivePowerMin();
+            pMin = -range / 2;
+            pMax = range / 2;
+        }
+
+        actionAdder
+                .newRange()
+                .withMax(pMax)
+                .withMin(pMin)
+                .withRangeType(RangeType.ABSOLUTE)
+                .add();
+    }
+
+    private static Generator createFictitiousGenerator(RedispatchAction action, Network network, String genId) {
+        Generator originalGen = network.getGenerator(genId);
+        VoltageLevel voltageLevel = originalGen.getTerminal().getVoltageLevel();
+        var fictGenAdder = voltageLevel.newGenerator()
+                .setId(action.getId() + "_" + genId)
+                .setName("FICT_" + originalGen.getNameOrId() + "_" + action.getId())
+                .setFictitious(true)
+                .setVoltageRegulatorOn(false)
+                .setTargetP(0)
+                .setTargetQ(0)
+                .setMaxP(originalGen.getMaxP() - originalGen.getTargetP())
+                .setMinP(originalGen.getMinP() - originalGen.getTargetP());
+
+        Generator fictGen;
+        if (voltageLevel.getTopologyKind().equals(TopologyKind.NODE_BREAKER)) {
+            int oldGenNode = originalGen.getTerminal().getNodeBreakerView().getNode();
+            int newGenNode = Arrays.stream(voltageLevel.getNodeBreakerView().getNodes()).max().orElse(0) + 1;
+            fictGenAdder.setNode(newGenNode);
+            fictGen = fictGenAdder.add();
+            voltageLevel.getNodeBreakerView().newInternalConnection().setNode1(oldGenNode).setNode2(newGenNode).add();
+        } else {
+            fictGenAdder.setBus(originalGen.getTerminal().getBusBreakerView().getConnectableBus().getId());
+            fictGen = fictGenAdder.add();
+        }
+        return fictGen;
     }
 
     private CracCreationParameters getCracCreationParameters() {
@@ -118,9 +262,13 @@ public class TopRaoCracCreator implements CracCreator {
 
     protected void createRaParameters(NetworkCracCreationParameters parameters) {
         parameters.getCountertradingRangeActions().setCountryFilter(Set.of());
+        createPsts(parameters);
+        createRedispatch(parameters);
+    }
 
+    private void createPsts(NetworkCracCreationParameters parameters) {
         if (cracGenerationParameters.isPstActionsActive()) {
-            parameters.getPstRangeActions().setCountryFilter(cracGenerationParameters.getRangeActionsCountries());
+            parameters.getPstRangeActions().setCountryFilter(cracGenerationParameters.getPstActionsCountries());
             parameters.getPstRangeActions().setPstRaPredicate((pst, state, context) -> state.isPreventive());
             parameters.getPstRangeActions().setAvailableTapRangesAtInstants(
                     Map.of(
@@ -129,25 +277,32 @@ public class TopRaoCracCreator implements CracCreator {
                                     cracGenerationParameters.getPstTapChangeMaxUp(),
                                     RangeType.RELATIVE_TO_INITIAL_NETWORK))
             );
+            parameters.getPstRangeActions().setRaCostsProvider((t2wt, instant) -> new RangeActionCosts(100, 15, 15));
         } else {
             parameters.getPstRangeActions().setCountryFilter(Set.of());
         }
+    }
 
-        if (cracGenerationParameters.isRedispatchActionsActive() && cracGenerationParameters.getRedispatchActions().isEmpty()) {
-            parameters.getRedispatchingRangeActions().setIncludeAllInjections(true);
-            parameters.getRedispatchingRangeActions().setCountryFilter(cracGenerationParameters.getRangeActionsCountries());
-
-            parameters.getRedispatchingRangeActions().setRdRaPredicate((injection, instant, context) -> instant.isPreventive()
-                    && injection.getType() == IdentifiableType.GENERATOR
-                    && ((Generator) injection).getMaxP() > cracGenerationParameters.getRedispatchGeneratorRequiredMaxP()
-                    && ((Generator) injection).getMaxP() < Double.MAX_VALUE
-                    && ((Generator) injection).getMinP() > -Double.MAX_VALUE);
-            parameters.getRedispatchingRangeActions().setRaCostsProvider((injection, instant) ->
-                    new RangeActionCosts(cracGenerationParameters.getRedispatchActivationCost(), cracGenerationParameters.getRedispatchCostUp(), cracGenerationParameters.getRedispatchCostDown()));
+    private void createRedispatch(NetworkCracCreationParameters parameters) {
+        if (cracGenerationParameters.isRedispatchActionsActive()) {
+            createRedispatchActionsFromNetwork(parameters);
         } else {
             parameters.getRedispatchingRangeActions().setIncludeAllInjections(false);
             parameters.getRedispatchingRangeActions().setCountryFilter(Set.of());
         }
+    }
+
+    private void createRedispatchActionsFromNetwork(NetworkCracCreationParameters parameters) {
+        parameters.getRedispatchingRangeActions().setIncludeAllInjections(true);
+        parameters.getRedispatchingRangeActions().setCountryFilter(cracGenerationParameters.getRedispatchActionsCountries());
+
+        parameters.getRedispatchingRangeActions().setRdRaPredicate((injection, instant, context) -> instant.isPreventive()
+                && injection.getType() == IdentifiableType.GENERATOR
+                && ((Generator) injection).getMaxP() > cracGenerationParameters.getRedispatchGeneratorRequiredMaxP()
+                && ((Generator) injection).getMaxP() < Double.MAX_VALUE
+                && ((Generator) injection).getMinP() > -Double.MAX_VALUE);
+        parameters.getRedispatchingRangeActions().setRaCostsProvider((injection, instant) ->
+                new RangeActionCosts(cracGenerationParameters.getRedispatchActivationCost(), cracGenerationParameters.getRedispatchCostUp(), cracGenerationParameters.getRedispatchCostDown()));
     }
 
     protected void createFilteredCnecParameters(NetworkCracCreationParameters parameters) {
@@ -216,5 +371,28 @@ public class TopRaoCracCreator implements CracCreator {
         }
         return Math.abs(baseCaseRes.get().loading() - r.loading()) > cracGenerationParameters.getAffectedCnecMinLoadingDiff()
                 && Math.abs(baseCaseRes.get().p() - r.p()) > cracGenerationParameters.getAffectedCnecMinActivePowerDiff();
+    }
+
+    private static ToOpLfResult runSa(Network network, ToOpN1Definition n1Definition, RodaParameters forcedActions) {
+        log.info("N-1 LF results not provided, running security analysis on N-1 definition");
+
+        String initialVariantId = network.getVariantManager().getWorkingVariantId();
+        String saVariantId = "SA_run";
+        network.getVariantManager().cloneVariant(initialVariantId, saVariantId, true);
+        network.getVariantManager().setWorkingVariant(saVariantId);
+
+        List<Action> networkActions = forcedActions.getForcedPreventiveActions();
+        if (!networkActions.isEmpty()) {
+            networkActions.forEach(na -> na.toModification().apply(network));
+        }
+
+        SecurityAnalysisResult saResult = new SecurityAnalysisRunner().run(network, n1Definition, SA_CPUS_COUNT);
+
+        List<PostContingencyResult> nonConvergedResults = saResult.getPostContingencyResults().stream().filter(r -> r.getStatus() != PostContingencyComputationStatus.CONVERGED).toList();
+        network.getVariantManager().setWorkingVariant(initialVariantId);
+        network.getVariantManager().removeVariant(saVariantId);
+
+        log.info("Security analysis run finished with {} non converged contingencies", nonConvergedResults.size());
+        return new SaResultsConverter().convertResults(saResult, network);
     }
 }

@@ -9,6 +9,7 @@
 
 package com.toprao.toop.data;
 
+import com.toprao.TopRaoException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -47,6 +48,9 @@ public class ToOpLfResult {
     }
 
     public void validateCnecResults(ToOpN1Definition n1Definition) {
+        if (this.index.isEmpty()) {
+            throw new TopRaoException("LF results are empty");
+        }
         filterCnecsNotInN1Def(n1Definition);
         fixNanValues();
     }
