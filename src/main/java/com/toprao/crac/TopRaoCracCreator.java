@@ -187,7 +187,8 @@ public class TopRaoCracCreator implements CracCreator {
 
         if (action.getGeneratorDistributionKeys().size() == 1) {
             // When the action is on 1 generator
-            Generator gen = network.getGenerator(action.getGeneratorDistributionKeys().keySet().stream().findFirst().get());
+            String id = action.getGeneratorDistributionKeys().keySet().iterator().next();
+            Generator gen = network.getGenerator(id);
             double targetP = gen.getTargetP();
 
             pMin = action.getActivePowerMin() - targetP;
