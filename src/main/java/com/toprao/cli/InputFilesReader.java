@@ -85,7 +85,7 @@ public final class InputFilesReader {
 
         String raoParamsWithActions = String.format(
                 "{%n" +
-                "  \"version\" : \"3.4\",%n" +
+                "  \"version\" : \"3.5\",%n" +
                 "  \"extensions\" : {%n" +
                 "      \"roda-parameters\": {%n" +
                 "        \"forced-preventive-actions-list\": %s%n" +
