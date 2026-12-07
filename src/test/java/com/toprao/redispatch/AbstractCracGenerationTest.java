@@ -20,7 +20,7 @@ import com.toprao.toop.data.ToOpN1Definition;
 
 import java.util.List;
 
-public abstract class AbstractCracGenerationTest {
+abstract class AbstractCracGenerationTest {
 
     Network network;
     ToOpGridElement branch1;
