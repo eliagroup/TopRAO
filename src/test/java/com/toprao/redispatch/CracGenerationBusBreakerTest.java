@@ -415,8 +415,9 @@ public class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
         assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
         assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
 
-        assertThat(standardRange.getMax()).isEqualTo(35);
-        assertThat(standardRange.getMin()).isEqualTo(20);
+        // Assumption is made that the setpoint is in the middle of the range
+        assertThat(standardRange.getMax()).isEqualTo(7.5);
+        assertThat(standardRange.getMin()).isEqualTo(-7.5);
     }
 
     @Test
