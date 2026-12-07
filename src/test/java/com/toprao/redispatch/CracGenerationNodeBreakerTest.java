@@ -27,7 +27,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class CracGenerationNodeBreakerTest extends AbstractCracGenerationTest {
+class CracGenerationNodeBreakerTest extends AbstractCracGenerationTest {
 
     private CracCreator initFourSubstations(boolean fictGens) {
         network = FourSubstationsNodeBreakerFactory.create();

@@ -162,9 +162,7 @@ public class TopRaoCracCreator implements CracCreator {
     }
 
     private static void createWithInputGens(RedispatchAction inputAction, InjectionRangeActionAdder actionAdder) {
-        inputAction.getGeneratorDistributionKeys().forEach((genId, key) -> {
-            actionAdder.withNetworkElementAndKey(key, genId);
-        });
+        inputAction.getGeneratorDistributionKeys().forEach((genId, key) -> actionAdder.withNetworkElementAndKey(key, genId));
         actionAdder
                 .newRange()
                 .withMax(inputAction.getActivePowerMax())

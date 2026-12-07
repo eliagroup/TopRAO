@@ -37,7 +37,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
+class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
     private CracCreator initFourBus(boolean fictGens) {
         network = TestNetworkFactory.createFourBusNetwork();
@@ -184,7 +184,7 @@ public class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
         network.getLine("l14").getOrCreateSelectedOperationalLimitsGroup1().removeActivePowerLimits();
         network.getLine("l14").getOrCreateSelectedOperationalLimitsGroup2().removeActivePowerLimits();
         Crac crac = cracCreator.create(network);
-        assertThat(crac.getCnecs()).hasSize(0);
+        assertThat(crac.getCnecs()).isEmpty();
     }
 
     @Test
@@ -262,9 +262,9 @@ public class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
         InjectionRangeAction actionG1 = crac.getInjectionRangeAction("RD_GEN_g1_preventive");
 
-        assertThat(actionG1.getActivationCost().get()).isEqualTo(100);
-        assertThat(actionG1.getVariationCost(VariationDirection.UP).get()).isEqualTo(1);
-        assertThat(actionG1.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(1);
+        assertThat(actionG1.getActivationCost()).contains(100.);
+        assertThat(actionG1.getVariationCost(VariationDirection.UP)).contains(1.);
+        assertThat(actionG1.getVariationCost(VariationDirection.DOWN)).contains(1.);
     }
 
     @Test
@@ -278,9 +278,9 @@ public class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
         InjectionRangeAction actionG1 = crac.getInjectionRangeAction("RD_GEN_g1_preventive");
 
-        assertThat(actionG1.getActivationCost().get()).isEqualTo(33);
-        assertThat(actionG1.getVariationCost(VariationDirection.UP).get()).isEqualTo(2);
-        assertThat(actionG1.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(3);
+        assertThat(actionG1.getActivationCost()).contains(33.);
+        assertThat(actionG1.getVariationCost(VariationDirection.UP)).contains(2.);
+        assertThat(actionG1.getVariationCost(VariationDirection.DOWN)).contains(3.);
     }
 
     @Test
@@ -324,13 +324,13 @@ public class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
         assertThat(crac.getRangeActions()).hasSize(1); // No actions generated on other gens.
 
-        assertThat(actionG1.getActivationCost().get()).isEqualTo(20);
-        assertThat(actionG1.getVariationCost(VariationDirection.UP).get()).isEqualTo(2);
-        assertThat(actionG1.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(3);
+        assertThat(actionG1.getActivationCost()).contains(20.);
+        assertThat(actionG1.getVariationCost(VariationDirection.UP)).contains(2.);
+        assertThat(actionG1.getVariationCost(VariationDirection.DOWN)).contains(3.);
 
         assertThat(actionG1.getRanges()).hasSize(1);
         StandardRange standardRange = actionG1.getRanges().get(0);
-        assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
+        assertThat(standardRange.getUnit()).hasToString("MW");
         assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
 
         assertThat(standardRange.getMax()).isEqualTo(35);
@@ -349,13 +349,13 @@ public class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
         assertThat(crac.getRangeActions()).hasSize(1); // No actions generated on other gens.
 
-        assertThat(actionG1.getActivationCost().get()).isEqualTo(20);
-        assertThat(actionG1.getVariationCost(VariationDirection.UP).get()).isEqualTo(2);
-        assertThat(actionG1.getVariationCost(VariationDirection.DOWN).get()).isEqualTo(3);
+        assertThat(actionG1.getActivationCost()).contains(20.);
+        assertThat(actionG1.getVariationCost(VariationDirection.UP)).contains(2.);
+        assertThat(actionG1.getVariationCost(VariationDirection.DOWN)).contains(3.);
 
         assertThat(actionG1.getRanges()).hasSize(1);
         StandardRange standardRange = actionG1.getRanges().get(0);
-        assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
+        assertThat(standardRange.getUnit()).hasToString("MW");
         assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
 
         assertThat(standardRange.getMax()).isEqualTo(35);
@@ -392,7 +392,7 @@ public class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
         assertThat(actionG1.getRanges()).hasSize(1);
         StandardRange standardRange = actionG1.getRanges().get(0);
-        assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
+        assertThat(standardRange.getUnit()).hasToString("MW");
         assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
 
         // Range adapted from initial gen with target 30 to fict gen with target 0 (35 - 30 = 5,  20 - 30 = -10)
@@ -412,7 +412,7 @@ public class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
         assertThat(actionG1.getRanges()).hasSize(1);
         StandardRange standardRange = actionG1.getRanges().get(0);
-        assertThat(standardRange.getUnit().toString()).isEqualTo("MW");
+        assertThat(standardRange.getUnit()).hasToString("MW");
         assertThat(standardRange.getRangeType()).isEqualTo(RangeType.ABSOLUTE);
 
         // Assumption is made that the setpoint is in the middle of the range
