@@ -188,18 +188,21 @@ public class TopRaoCracCreator implements CracCreator {
 
         if (action.getGeneratorDistributionKeys().size() == 1) {
             // When the action is on 1 generator
-            String id = action.getGeneratorDistributionKeys().keySet().iterator().next();
+            Map.Entry<String, Double> e = action.getGeneratorDistributionKeys().entrySet().iterator().next();
+            String id = e.getKey();
+            double key = e.getValue();
+
             Generator gen = network.getGenerator(id);
-            double targetP = gen.getTargetP();
+            double target = gen.getTargetP() / key;
 
-            pMin = action.getActivePowerMin() - targetP;
-            pMax = action.getActivePowerMax() - targetP;
+            pMin = action.getActivePowerMin() - target;
+            pMax = action.getActivePowerMax() - target;
 
-            if (targetP > action.getActivePowerMax() || targetP < action.getActivePowerMin()) {
+            if (target > action.getActivePowerMax() || target < action.getActivePowerMin()) {
                 log.warn("Target of generator {} is {}MW, outside of the limits of action {} ({} - {}). Generator's minP/maxP will be used instead.",
-                        gen.getId(), targetP, action.getId(), action.getActivePowerMin(), action.getActivePowerMax());
-                pMin = gen.getMinP() - targetP;
-                pMax = gen.getMaxP() - targetP;
+                        gen.getId(), target, action.getId(), action.getActivePowerMin(), action.getActivePowerMax());
+                pMin = gen.getMinP() / key - target;
+                pMax = gen.getMaxP() / key - target;
             }
         } else {
             // When action has multiple generators (case with 0 filtered before)
@@ -238,7 +241,8 @@ public class TopRaoCracCreator implements CracCreator {
             fictGen = fictGenAdder.add();
             voltageLevel.getNodeBreakerView().newInternalConnection().setNode1(oldGenNode).setNode2(newGenNode).add();
         } else {
-            fictGenAdder.setBus(originalGen.getTerminal().getBusBreakerView().getConnectableBus().getId());
+            fictGenAdder.setConnectableBus(originalGen.getTerminal().getBusBreakerView().getConnectableBus().getId());
+            fictGenAdder.setBus(originalGen.getTerminal().getBusBreakerView().getBus().getId());
             fictGen = fictGenAdder.add();
         }
         return fictGen;
