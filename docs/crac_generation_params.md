@@ -66,8 +66,13 @@ Cost of 1 MW change down on a generator.
 
 Default value is `1`
 
-### rangeActionsCountries
-Countries for which PSTs and generators actions are created.
+### redispatchActionsCountries
+Countries for which generators actions are created from network.
+
+Default value is all countries.
+
+### psthActionsCountries
+Countries for which PST actions are created from network.
 
 Default value is all countries.
 
@@ -97,10 +102,11 @@ Fields :
 Example :
 ```json
 {
-    "redispatch_cost_up": 2,
-    "redispatch_cost_down": 2,
-    "range_actions_countries": ["DE", "FR"],
-    "redispatch_actions" : [
+  "redispatch_cost_up": 2,
+  "redispatch_cost_down": 2,
+  "redispatch_actions_countries": ["DE", "FR"],
+  "pst_actions_countries": ["DE", "FR"],
+  "redispatch_actions" : [
       {
         "id" : "action_1",
         "generator_distribution_keys" : {"gen1" : 0.8, "gen2" : 0.2},
