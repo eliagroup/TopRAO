@@ -127,6 +127,12 @@ public class TopRaoCracCreator implements CracCreator {
             return;
         }
 
+        // remove the action on the gens if some were generated from network
+        inputAction.getGeneratorDistributionKeys()
+                .forEach((id, key) ->
+                        Optional.ofNullable(actionByGenerator.get(id))
+                                .ifPresent(a -> crac.removeInjectionRangeAction(a.getId())));
+
         var actionAdder = crac.newInjectionRangeAction()
                 .withId(inputAction.getId())
                 .withActivationCost(inputAction.getActivationCost())
@@ -147,17 +153,14 @@ public class TopRaoCracCreator implements CracCreator {
 
     private static @NonNull List<String> checkGenerators(RedispatchAction inputAction, Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
         List<String> gensNotFound = new ArrayList<>();
-
-        // Check if generators exist and remove the action if it was created by the network crac creation
-        inputAction.getGeneratorDistributionKeys().forEach((id, key) -> {
-            Generator generator = network.getGenerator(id);
-            if (generator == null) {
-                gensNotFound.add(id);
-            } else {
-                Optional.ofNullable(actionByGenerator.get(generator.getId()))
-                        .ifPresent(a -> crac.removeInjectionRangeAction(a.getId()));
-            }
-        });
+        // Check if generators exist
+        inputAction.getGeneratorDistributionKeys()
+            .forEach((id, key) -> {
+                Generator generator = network.getGenerator(id);
+                if (generator == null) {
+                    gensNotFound.add(id);
+                }
+            });
         return gensNotFound;
     }
 

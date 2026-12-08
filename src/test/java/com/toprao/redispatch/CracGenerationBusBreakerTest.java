@@ -429,7 +429,7 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
         assertThat(crac.getRangeActions()).hasSize(2);
         assertThat(crac.getInjectionRangeAction("RD_GEN_g4_preventive")).isNotNull(); // generated from network
-        assertThat(crac.getInjectionRangeAction("action_g1")).isNotNull(); // forced action (the generated one has been removed)
+        assertThat(crac.getInjectionRangeAction("action_g1")).isNotNull(); // forced action (the one generated from network has been removed)
     }
 
     @Test
