@@ -24,7 +24,7 @@ import com.toprao.crac.CracCreator;
 import com.toprao.crac.CracGenerationParameters;
 import com.toprao.crac.RedispatchAction;
 import com.toprao.crac.TopRaoCracCreatorBuilder;
-import com.toprao.toop.data.ToOpCnecResult;
+import com.toprao.toop.data.LfResultTestUtils;
 import com.toprao.toop.data.ToOpContingency;
 import com.toprao.toop.data.ToOpGridElement;
 import com.toprao.toop.data.ToOpLfResult;
@@ -53,7 +53,9 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
         n1Definition = new ToOpN1Definition(monitoredElements, contingencies, null);
 
-        lfResult = new ToOpLfResult(List.of(baseCaseResult(branch1, 0.8, 40),
+        lfResult = new ToOpLfResult(List.of(
+                baseCaseResult(branch1, 1, 0.8, 40),
+                baseCaseResult(branch1, 2, 0.8, 40),
                 contingencyResult(branch1, contingency1, 0.92, 46),
                 contingencyResult(branch1, contingency2, 0.98, 49)));
 
@@ -156,22 +158,18 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
     void keepBranchHasRequiredDiffOnOneSide() {
         CracCreator cracCreator = initFourBus(false);
         parameters.setAffectedCnecMinActivePowerDiff(7);
-        List<ToOpCnecResult> cnecResults = List.of(baseCaseResult(branch1, 1, 0.8, 40),
-                baseCaseResult(branch1, 2, 0.8, 40),
-                contingencyResult(branch1, contingency2, 1, 0.8, 40),
-                contingencyResult(branch1, contingency2, 2, 0.98, 49));
-        lfResult = new ToOpLfResult(cnecResults);
+
+        LfResultTestUtils.replaceResult(lfResult, contingencyResult(branch1, contingency2, 1, 0.8, 40));
+        LfResultTestUtils.replaceResult(lfResult, contingencyResult(branch1, contingency2, 2, 0.98, 49));
         Crac crac = cracCreator.create(network);
+
         assertThat(crac.getCnecs()).containsExactlyInAnyOrder(
                 crac.getCnec("l14_CO_l13_outage"),
                 crac.getCnec("l14_preventive"));
 
         // swap sides
-        cnecResults = List.of(baseCaseResult(branch1, 0.8, 40),
-                baseCaseResult(branch1, 2, 0.8, 40),
-                contingencyResult(branch1, contingency2, 2, 0.8, 40),
-                contingencyResult(branch1, contingency2, 1, 0.98, 49));
-        lfResult = new ToOpLfResult(cnecResults);
+        LfResultTestUtils.replaceResult(lfResult, contingencyResult(branch1, contingency2, 1, 0.98, 49));
+        LfResultTestUtils.replaceResult(lfResult, contingencyResult(branch1, contingency2, 2, 0.8, 40));
         Crac crac2 = cracCreator.create(network);
         assertThat(crac2.getCnecs()).containsExactlyInAnyOrder(
                 crac2.getCnec("l14_CO_l13_outage"),
@@ -360,6 +358,20 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
 
         assertThat(standardRange.getMax()).isEqualTo(35);
         assertThat(standardRange.getMin()).isEqualTo(20);
+    }
+
+    @Test
+    void forcedRedispatchActionNotExistingGen() {
+        CracCreator cracCreator = initFourBus(false);
+        parameters.setRedispatchActionsActive(false);
+        parameters.setRedispatchActions(List.of(
+                new RedispatchAction("g1", Map.of("g1", 1.), 20, 2, 3, 35, 20),
+                new RedispatchAction("dummy", Map.of("g4", 0.5, "DUMMY_GEN", 0.5), 20, 2, 3, 35, 20)));
+        Crac crac = cracCreator.create(network);
+
+        // Only g1 generated, dummy is skipped
+        assertThat(crac.getInjectionRangeAction("g1")).isNotNull();
+        assertThat(crac.getRangeActions()).hasSize(1);
     }
 
     @Test
