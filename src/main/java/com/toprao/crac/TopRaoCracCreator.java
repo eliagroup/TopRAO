@@ -193,6 +193,8 @@ public class TopRaoCracCreator implements CracCreator {
             pMax = action.getActivePowerMax() - targetP;
 
             if (targetP > action.getActivePowerMax() || targetP < action.getActivePowerMin()) {
+                log.warn("Target of generator {} is {}MW, outside of the limits of action {} ({} - {}). Generator's minP/maxP will be used instead.",
+                        gen.getId(), targetP, action.getId(), action.getActivePowerMin(), action.getActivePowerMax());
                 pMin = gen.getMinP() - targetP;
                 pMax = gen.getMaxP() - targetP;
             }
