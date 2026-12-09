@@ -11,6 +11,7 @@ package com.toprao.crac;
 
 import com.powsybl.action.Action;
 import com.powsybl.contingency.ContingencyElement;
+import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Generator;
 import com.powsybl.iidm.network.IdentifiableType;
 import com.powsybl.iidm.network.Network;
@@ -33,6 +34,7 @@ import com.powsybl.openrao.roda.parameters.RodaParameters;
 import com.powsybl.security.PostContingencyComputationStatus;
 import com.powsybl.security.SecurityAnalysisResult;
 import com.powsybl.security.results.PostContingencyResult;
+import com.toprao.JsonUtils;
 import com.toprao.sa.SaResultsConverter;
 import com.toprao.sa.SecurityAnalysisRunner;
 import com.toprao.toop.data.ToOpCnecResult;
@@ -42,6 +44,7 @@ import lombok.AllArgsConstructor;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -242,7 +245,8 @@ public class TopRaoCracCreator implements CracCreator {
             voltageLevel.getNodeBreakerView().newInternalConnection().setNode1(oldGenNode).setNode2(newGenNode).add();
         } else {
             fictGenAdder.setConnectableBus(originalGen.getTerminal().getBusBreakerView().getConnectableBus().getId());
-            fictGenAdder.setBus(originalGen.getTerminal().getBusBreakerView().getBus().getId());
+            Bus bus = originalGen.getTerminal().getBusBreakerView().getBus();
+            fictGenAdder.setBus(bus != null ? bus.getId() : null);
             fictGen = fictGenAdder.add();
         }
         return fictGen;
@@ -401,6 +405,8 @@ public class TopRaoCracCreator implements CracCreator {
         network.getVariantManager().removeVariant(saVariantId);
 
         log.info("Security analysis run finished with {} non converged contingencies", nonConvergedResults.size());
-        return new SaResultsConverter().convertResults(saResult, network);
+        var ok = new SaResultsConverter().convertResults(saResult, network);
+        JsonUtils.write(Path.of("sa_results.json"), ok);
+        return ok;
     }
 }
