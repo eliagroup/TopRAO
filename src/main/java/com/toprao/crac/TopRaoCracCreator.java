@@ -109,7 +109,7 @@ public class TopRaoCracCreator implements CracCreator {
 
     private void addForcedRedispatchActions(Crac crac, Network network, Map<String, InjectionRangeAction> actionByGenerator) {
         if (cracGenerationParameters.getRedispatchActions().isEmpty()) {
-            log.info("No specific redispatch actions added (redispatch actions active: {}, redispatch actions size: {})", cracGenerationParameters.isRedispatchActionsActive(), cracGenerationParameters.getRedispatchActions().size());
+            log.info("No specific redispatch actions added (redispatch actions active: {}, redispatch actions size: {})", cracGenerationParameters.isRedispatchActionsFromNetwork(), cracGenerationParameters.getRedispatchActions().size());
             return;
         }
 
@@ -279,7 +279,7 @@ public class TopRaoCracCreator implements CracCreator {
     }
 
     private void createPsts(NetworkCracCreationParameters parameters) {
-        if (cracGenerationParameters.isPstActionsActive()) {
+        if (cracGenerationParameters.isPstActionsFromNetwork()) {
             parameters.getPstRangeActions().setCountryFilter(cracGenerationParameters.getPstActionsCountries());
             parameters.getPstRangeActions().setPstRaPredicate((pst, state, context) -> state.isPreventive());
             parameters.getPstRangeActions().setAvailableTapRangesAtInstants(
@@ -296,7 +296,7 @@ public class TopRaoCracCreator implements CracCreator {
     }
 
     private void createRedispatch(NetworkCracCreationParameters parameters) {
-        if (cracGenerationParameters.isRedispatchActionsActive()) {
+        if (cracGenerationParameters.isRedispatchActionsFromNetwork()) {
             createRedispatchActionsFromNetwork(parameters);
         } else {
             parameters.getRedispatchingRangeActions().setIncludeAllInjections(false);

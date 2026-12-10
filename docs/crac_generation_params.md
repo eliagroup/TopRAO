@@ -25,8 +25,8 @@ Where $Loading_{state}$ is the ratio of the current (or active power) on the bra
 
 Default value is `0.1`
 
-### pstActionsActive
-Whether PST actions should be enabled.
+### pstActionsFromNetwork
+Whether PST actions generation from network should be enabled.
 
 Default value is `true`.
 
@@ -41,8 +41,8 @@ Maximum taps change allowed for the optimizer in direction "down".
 
 Default value is `3`.
 
-### redispatchActionsActive
-Whether redispatch actions on generators should be enabled.
+### redispatchActionsFromNetwork
+Whether redispatch actions generation from network should be enabled.
 
 Default value is `true`.
 
@@ -71,7 +71,7 @@ Countries for which generators actions are created from network.
 
 Default value is all countries.
 
-### psthActionsCountries
+### pstActionsCountries
 Countries for which PST actions are created from network.
 
 Default value is all countries.
@@ -87,7 +87,8 @@ Multiplier applied on branches' limits for outage state.
 Default value is `1`
 
 ### redispatchActions
-List of forced redispatch actions to create.
+List of forced redispatch actions to create. Will be generated independently of the ones generated from network.  
+If a forced action applies to a generator that already has an action generated from network, the "from network" action will be removed.
  
 Fields :
  - id

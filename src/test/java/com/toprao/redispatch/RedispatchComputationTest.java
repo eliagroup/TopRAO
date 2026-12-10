@@ -125,7 +125,7 @@ public class RedispatchComputationTest {
 
     @Test
     void testWithRedispatchCosts() {
-        cracGenerationParameters.setRedispatchActionsActive(false);
+        cracGenerationParameters.setRedispatchActionsFromNetwork(false);
         cracGenerationParameters.setRedispatchActions(List.of(
                 new RedispatchAction("fr_1", "GENERATOR_FR_1", 2, 2, 2, 5000, 0),
                 new RedispatchAction("be_1", "GENERATOR_BE_1.1", 4, 3, 3, 5000, 0)));
