@@ -8,16 +8,16 @@ For details and inputs read [Redispatch computation](redispatch.md).
 
 ### Required inputs
 
-- IIDM network file
-- N-1 definition JSON file in ToOp format
+- [IIDM network file](inputs.md#iidm-network-file)
+- [N-1 definition JSON file in ToOp format](inputs.md#n-1-definition)
 - Output directory
 
 ### Optional inputs
 
-- RAO parameters JSON file path
-- ToOp LF results Parquet file path
-- CRAC generation parameters JSON file path
-- Topological action JSON string
+- [RAO parameters](inputs.md#rao-parameters) JSON file path
+- [ToOp LF results](inputs.md#toop-lf-results) Parquet file path
+- [CRAC generation parameters](inputs.md#crac-generation-parameters) JSON file path
+- [Topological action](inputs.md#topological-action) JSON string
 
 ### Example
 
@@ -35,14 +35,14 @@ java -jar TopRao-xxx-shaded.jar <command> --help
 
 ### Required inputs
 
-- IIDM network file
-- N-1 definition JSON file in ToOp format
+- [IIDM network file](inputs.md#iidm-network-file)
+- [N-1 definition JSON file in ToOp format](inputs.md#n-1-definition)
 - Output directory
 
 ### Optional inputs
 
-- ToOp LF results Parquet file path
-- CRAC generation parameters JSON file path
+- [ToOp LF results](inputs.md#toop-lf-results) Parquet file path
+- [CRAC generation parameters](inputs.md#crac-generation-parameters) JSON file path
 
 ### Example
 
