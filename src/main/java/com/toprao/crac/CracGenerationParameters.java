@@ -40,7 +40,6 @@ public class CracGenerationParameters {
 
     private static double LIMIT_MULTIPLIER_PREVENTIVE_DEFAULT_VALUE = 1.0;
     private static double LIMIT_MULTIPLIER_OUTAGE_DEFAULT_VALUE = 1.0;
-    private static double LIMIT_MULTIPLIER_CURATIVE_DEFAULT_VALUE = 1.0;
 
     private double affectedCnecMinActivePowerDiff = AFFECTED_CNEC_MIN_ACTIVE_POWER_DIFF_DEFAULT_VALUE;
     private double affectedCnecMinLoadingDiff = AFFECTED_CNEC_MIN_LOADING_DIFF_DEFAULT_VALUE;
@@ -59,6 +58,5 @@ public class CracGenerationParameters {
 
     private double limitMultiplierPreventive = LIMIT_MULTIPLIER_PREVENTIVE_DEFAULT_VALUE;
     private double limitMultiplierOutage = LIMIT_MULTIPLIER_OUTAGE_DEFAULT_VALUE;
-    private double limitMultiplierCurative = LIMIT_MULTIPLIER_CURATIVE_DEFAULT_VALUE;
 
 }

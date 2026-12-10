@@ -25,7 +25,7 @@ Where $Loading_{state}$ is the ratio of the current (or active power) on the bra
 
 Default value is `0.1`
 
-### pstActions
+### pstActionsActive
 Whether PST actions should be enabled.
 
 Default value is `true`.
@@ -41,7 +41,7 @@ Maximum taps change allowed for the optimizer in direction "down".
 
 Default value is `3`.
 
-### redispatchActions
+### redispatchActionsActive
 Whether redispatch actions on generators should be enabled.
 
 Default value is `true`.
@@ -81,17 +81,35 @@ Multiplier applied on branches' limits for outage state.
 
 Default value is `1`
 
-### limitMultiplierCurative
-Multiplier applied on branches' limits for curative state.
-
-Default value is `1`
+### redispatchActions
+List of forced redispatch actions to create.
+ 
+Fields :
+ - id
+ - generator_distribution_keys : dictionary with generator ids and distribution keys
+ - activation_cost
+ - variation_cost_up
+ - variation_cost_down
+ - active_power_max
+ - active_power_min
 
 ## JSON representation
 Example :
 ```json
 {
-  "redispatch_cost_up": 2,
-  "redispatch_cost_down": 2,
-  "range_actions_countries": ["DE", "FR"]
+    "redispatch_cost_up": 2,
+    "redispatch_cost_down": 2,
+    "range_actions_countries": ["DE", "FR"],
+    "redispatch_actions" : [
+      {
+        "id" : "action_1",
+        "generator_distribution_keys" : {"gen1" : 0.8, "gen2" : 0.2},
+        "activation_cost" : 100,
+        "variation_cost_up" : 1.2,
+        "variation_cost_down" : 1.5,
+        "active_power_max" : 200,
+        "active_power_min" : 100
+      }
+    ]
 }
 ```
