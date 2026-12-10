@@ -82,7 +82,7 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
                 contingencyResult(branch1, contingency1, 0.92, 46)));
 
         parameters = new CracGenerationParameters();
-        parameters.setRedispatchActionsActive(false);
+        parameters.setRedispatchActionsFromNetwork(false);
 
         return new TopRaoCracCreatorBuilder(n1Definition)
                 .setCracGenerationParameters(parameters)
@@ -229,7 +229,7 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
     @Test
     void generatorRemedialActionsDeactivated() {
         CracCreator cracCreator = initFourBus(false);
-        parameters.setRedispatchActionsActive(false);
+        parameters.setRedispatchActionsFromNetwork(false);
         Crac crac = cracCreator.create(network);
         assertThat(crac.getRangeActions()).isEmpty();
     }
@@ -313,7 +313,7 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
     @Test
     void forcedRedispatchAction() {
         CracCreator cracCreator = initFourBus(false);
-        parameters.setRedispatchActionsActive(false);
+        parameters.setRedispatchActionsFromNetwork(false);
         parameters.setRedispatchActions(List.of(
                 new RedispatchAction("g1", Map.of("g1", 1.), 20, 2, 3, 35, 20)));
         Crac crac = cracCreator.create(network);
@@ -338,7 +338,7 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
     @Test
     void forcedRedispatchActionMultiNode() {
         CracCreator cracCreator = initFourBus(false);
-        parameters.setRedispatchActionsActive(false);
+        parameters.setRedispatchActionsFromNetwork(false);
         parameters.setRedispatchActions(List.of(
                 new RedispatchAction("action_1", Map.of("g1", 0.5, "g4", 0.5), 20, 2, 3, 35, 20)));
         Crac crac = cracCreator.create(network);
@@ -363,7 +363,7 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
     @Test
     void forcedRedispatchActionNotExistingGen() {
         CracCreator cracCreator = initFourBus(false);
-        parameters.setRedispatchActionsActive(false);
+        parameters.setRedispatchActionsFromNetwork(false);
         parameters.setRedispatchActions(List.of(
                 new RedispatchAction("g1", Map.of("g1", 1.), 20, 2, 3, 35, 20),
                 new RedispatchAction("dummy", Map.of("g4", 0.5, "DUMMY_GEN", 0.5), 20, 2, 3, 35, 20)));
@@ -415,7 +415,7 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
     @Test
     void forcedRedispatchActionMultiNodeFictGens() {
         CracCreator cracCreator = initFourBus(true);
-        parameters.setRedispatchActionsActive(false);
+        parameters.setRedispatchActionsFromNetwork(false);
         parameters.setRedispatchActions(List.of(
                 new RedispatchAction("action_1", Map.of("g1", 0.5, "g4", 0.5), 20, 2, 3, 35, 20)));
         Crac crac = cracCreator.create(network);
@@ -447,7 +447,7 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
     @Test
     void pstRemedialActions() {
         CracCreator cracCreator = initPst();
-        parameters.setRedispatchActionsActive(false);
+        parameters.setRedispatchActionsFromNetwork(false);
         Crac crac = cracCreator.create(network);
 
         PstRangeAction actionPst1 = crac.getPstRangeAction("PST_RA_PS1_preventive");
@@ -468,7 +468,7 @@ class CracGenerationBusBreakerTest extends AbstractCracGenerationTest {
     @Test
     void pstRemedialActionsDisabled() {
         CracCreator cracCreator = initPst();
-        parameters.setPstActionsActive(false);
+        parameters.setPstActionsFromNetwork(false);
         Crac crac = cracCreator.create(network);
         assertThat(crac.getRangeActions()).isEmpty();
     }
