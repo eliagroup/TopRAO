@@ -96,8 +96,7 @@ public class InputsReaderTest {
                    "redispatch_cost_down" : 1.0,
                    "range_actions_countries" : ["DE", "IT"],
                    "limit_multiplier_preventive" : 1.0,
-                   "limit_multiplier_outage" : 1.0,
-                   "limit_multiplier_curative" : 1.0
+                   "limit_multiplier_outage" : 1.0
                  }
                 """;
 
@@ -119,10 +118,9 @@ public class InputsReaderTest {
         assertThat(cracParams.getRedispatchCostUp()).isEqualTo(1);
         assertThat(cracParams.getRedispatchCostDown()).isEqualTo(1);
 
+        assertThat(cracParams.getRangeActionsCountries()).containsExactlyInAnyOrder(Country.DE, Country.IT);
         assertThat(cracParams.getLimitMultiplierPreventive()).isEqualTo(1);
         assertThat(cracParams.getLimitMultiplierOutage()).isEqualTo(1);
-        assertThat(cracParams.getLimitMultiplierCurative()).isEqualTo(1);
-        assertThat(cracParams.getRangeActionsCountries()).containsExactlyInAnyOrder(Country.DE, Country.IT);
     }
 
     @Test
