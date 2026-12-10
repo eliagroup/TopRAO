@@ -20,6 +20,7 @@ public class TopRaoCracCreatorBuilder {
     ToOpLfResult lfResult = null;
     RodaParameters forcedActions = null;
     CracGenerationParameters cracGenerationParameters = null;
+    boolean addFictGensToNetwork = false;
 
     public TopRaoCracCreatorBuilder(ToOpN1Definition n1Definition) {
         this.n1Definition = n1Definition;
@@ -41,6 +42,11 @@ public class TopRaoCracCreatorBuilder {
         return this;
     }
 
+    public TopRaoCracCreatorBuilder setAddFictGensToNetwork(boolean addFictGensToNetwork) {
+        this.addFictGensToNetwork = addFictGensToNetwork;
+        return this;
+    }
+
     public TopRaoCracCreator build() {
         if (forcedActions == null) {
             forcedActions = new RodaParameters(List.of());
@@ -50,6 +56,6 @@ public class TopRaoCracCreatorBuilder {
             cracGenerationParameters = new CracGenerationParameters();
         }
 
-        return new TopRaoCracCreator(cracGenerationParameters, n1Definition, lfResult, forcedActions);
+        return new TopRaoCracCreator(cracGenerationParameters, n1Definition, lfResult, forcedActions, addFictGensToNetwork);
     }
 }
