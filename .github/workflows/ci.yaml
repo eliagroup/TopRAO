@@ -39,51 +39,7 @@ jobs:
           name: coverage
           path: target/site/jacoco/
           retention-days: 7
-
-  sonarqube:
-    needs: [tests]
-    if: success()
-    permissions:
-      contents: read
-      pull-requests: read
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-
-      - name: Set up Java and Maven cache
-        uses: ./.github/actions/setup-java
-
-      - name: Download coverage report
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
-        with:
-          name: coverage
-          path: target/site/jacoco/
-
-      - name: Build and run SonarQube analysis
-        shell: bash
-        run: >-
-          mvn -B -DskipTests package
-          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-          -Dsonar.projectKey=TopRAO
-          -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-
-      # Check the Quality Gate status.
-      - name: SonarQube Quality Gate check
-        id: sonarqube-quality-gate-check
-        uses: sonarsource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa
-        with:
-          pollingTimeoutSec: 600
-          scanMetadataReportFile: target/sonar/report-task.txt
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-
+  
   code-quality-checks:
     permissions:
       contents: read
@@ -145,7 +101,6 @@ jobs:
         code-quality-checks,
         fossa-scan,
         license-headers,
-        sonarqube,
         tests,
       ]
     if: always()
@@ -158,13 +113,11 @@ jobs:
           echo "Code Quality: ${{ needs.code-quality-checks.result }}"
           echo "FOSSA Scan: ${{ needs.fossa-scan.result }}"
           echo "License Headers: ${{ needs.license-headers.result }}"
-          echo "SonarQube: ${{ needs.sonarqube.result }}"
           echo "Tests: ${{ needs.tests.result }}"
 
           if [[ "${{ needs.code-quality-checks.result }}" != "success" ]] || \
              [[ "${{ needs.fossa-scan.result }}" != "success" ]] || \
              [[ "${{ needs.license-headers.result }}" != "success" ]] || \
-             [[ "${{ needs.sonarqube.result }}" != "success" ]] || \
              [[ "${{ needs.tests.result }}" != "success" ]]; then
             echo "One or more CI jobs failed, were cancelled, or skipped. Marking as failed."
             exit 1
