@@ -125,22 +125,33 @@ public class RedispatchComputationTest {
 
     @Test
     void testWithRedispatchCosts() {
+        cracGenerationParameters.setRedispatchActionsFromNetwork(false);
         cracGenerationParameters.setRedispatchActions(List.of(
-                new RedispatchAction("action_fr_1", "GENERATOR_FR_1", 2, 2, 2, 5000, 0),
-                new RedispatchAction("action_be_1", "GENERATOR_BE_1.1", 4, 3, 3, 5000, 0)));
+                new RedispatchAction("fr_1", "GENERATOR_FR_1", 2, 2, 2, 5000, 0),
+                new RedispatchAction("be_1", "GENERATOR_BE_1.1", 4, 3, 3, 5000, 0)));
 
         RaoSummary raoSummary = compute();
 
         assertThat(raoSummary.getActions()).hasSize(2);
-        assertAction(raoSummary.getActions().get(0), "action_be_1", 310, 934);
-        assertAction(raoSummary.getActions().get(1), "action_fr_1", -310, 622);
+        assertAction(raoSummary.getActions().get(0), "be_1", 310, 934);
+        assertAction(raoSummary.getActions().get(1), "fr_1", -310, 622);
+
+        network.getVariantManager().setWorkingVariant(PREVENTIVE_SCENARIO);
+        assertThat(network.getGeneratorStream()).hasSize(6);
+
+        // Original generators did not change
+        assertThat(network.getGenerator("GENERATOR_BE_1.1").getTargetP()).isCloseTo(1000, OFFSET);
+        assertThat(network.getGenerator("GENERATOR_BE_1.2").getTargetP()).isCloseTo(0, OFFSET);
+        assertThat(network.getGenerator("GENERATOR_FR_1").getTargetP()).isCloseTo(1300, OFFSET);
+        assertThat(network.getGenerator("GENERATOR_FR_2").getTargetP()).isCloseTo(0, OFFSET);
+
+        // Redispatch on fictitious gens
+        assertThat(network.getGenerator("be_1_GENERATOR_BE_1.1").getTargetP()).isCloseTo(310, OFFSET);
+        assertThat(network.getGenerator("fr_1_GENERATOR_FR_1").getTargetP()).isCloseTo(-310, OFFSET);
     }
 
     @Test
     void testWithMultiNodalRedispatchActions() {
-        network.getGenerator("GENERATOR_BE_1.2").setTargetP(428.5);
-        network.getGenerator("GENERATOR_FR_2").setTargetP(325);
-
         cracGenerationParameters.setRedispatchActions(List.of(
                 new RedispatchAction("fr_1", Map.of("GENERATOR_FR_1", 0.8, "GENERATOR_FR_2", 0.2),
                         2, 2, 2, 5000, 0),
@@ -149,15 +160,25 @@ public class RedispatchComputationTest {
 
         RaoSummary raoSummary = compute();
 
+        assertThat(raoSummary.isSecure()).isTrue();
         assertThat(raoSummary.getActions()).hasSize(2);
-        assertAction(raoSummary.getActions().get(0), "be_1", 292.666, 882);
-        assertAction(raoSummary.getActions().get(1), "fr_1", -292, 586);
+        assertAction(raoSummary.getActions().get(0), "be_1", 310, 934);
+        assertAction(raoSummary.getActions().get(1), "fr_1", -310, 622);
 
         network.getVariantManager().setWorkingVariant(PREVENTIVE_SCENARIO);
-        assertThat(network.getGenerator("GENERATOR_BE_1.1").getTargetP()).isCloseTo(1204.7, OFFSET);
-        assertThat(network.getGenerator("GENERATOR_BE_1.2").getTargetP()).isCloseTo(516.3, OFFSET);
-        assertThat(network.getGenerator("GENERATOR_FR_1").getTargetP()).isCloseTo(1066.4, OFFSET);
-        assertThat(network.getGenerator("GENERATOR_FR_2").getTargetP()).isCloseTo(266.6, OFFSET);
+        assertThat(network.getGeneratorStream()).hasSize(8);
+
+        // Original generators did not change
+        assertThat(network.getGenerator("GENERATOR_BE_1.1").getTargetP()).isCloseTo(1000, OFFSET);
+        assertThat(network.getGenerator("GENERATOR_BE_1.2").getTargetP()).isCloseTo(0, OFFSET);
+        assertThat(network.getGenerator("GENERATOR_FR_1").getTargetP()).isCloseTo(1300, OFFSET);
+        assertThat(network.getGenerator("GENERATOR_FR_2").getTargetP()).isCloseTo(0, OFFSET);
+
+        // Redispatch on fictitious gens
+        assertThat(network.getGenerator("be_1_GENERATOR_BE_1.1").getTargetP()).isCloseTo(217, OFFSET);
+        assertThat(network.getGenerator("be_1_GENERATOR_BE_1.2").getTargetP()).isCloseTo(93, OFFSET);
+        assertThat(network.getGenerator("fr_1_GENERATOR_FR_1").getTargetP()).isCloseTo(-248, OFFSET);
+        assertThat(network.getGenerator("fr_1_GENERATOR_FR_2").getTargetP()).isCloseTo(-62, OFFSET);
     }
 
     private RaoSummary compute() {

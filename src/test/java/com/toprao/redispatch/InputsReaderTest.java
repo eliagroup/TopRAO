@@ -94,7 +94,8 @@ public class InputsReaderTest {
                    "redispatch_activation_cost" : 100.0,
                    "redispatch_cost_up" : 1.0,
                    "redispatch_cost_down" : 1.0,
-                   "range_actions_countries" : ["DE", "IT"],
+                   "redispatch_actions_countries" : ["DE", "IT"],
+                   "pst_actions_countries" : ["BE", "FR"],
                    "limit_multiplier_preventive" : 1.0,
                    "limit_multiplier_outage" : 1.0
                  }
@@ -107,20 +108,21 @@ public class InputsReaderTest {
         assertThat(cracParams.getAffectedCnecMinActivePowerDiff()).isEqualTo(1);
         assertThat(cracParams.getAffectedCnecMinLoadingDiff()).isEqualTo(0.1);
 
-        assertThat(cracParams.isPstActionsActive()).isTrue();
+        assertThat(cracParams.isPstActionsFromNetwork()).isTrue();
         assertThat(cracParams.getPstTapChangeMaxUp()).isEqualTo(8);
         assertThat(cracParams.getPstTapChangeMaxDown()).isEqualTo(6);
 
-        assertThat(cracParams.isRedispatchActionsActive()).isTrue();
+        assertThat(cracParams.isRedispatchActionsFromNetwork()).isTrue();
         assertThat(cracParams.getRedispatchActions()).isEmpty();
         assertThat(cracParams.getRedispatchGeneratorRequiredMaxP()).isEqualTo(17.5);
         assertThat(cracParams.getRedispatchActivationCost()).isEqualTo(100);
         assertThat(cracParams.getRedispatchCostUp()).isEqualTo(1);
         assertThat(cracParams.getRedispatchCostDown()).isEqualTo(1);
 
-        assertThat(cracParams.getRangeActionsCountries()).containsExactlyInAnyOrder(Country.DE, Country.IT);
         assertThat(cracParams.getLimitMultiplierPreventive()).isEqualTo(1);
         assertThat(cracParams.getLimitMultiplierOutage()).isEqualTo(1);
+        assertThat(cracParams.getRedispatchActionsCountries()).containsExactlyInAnyOrder(Country.DE, Country.IT);
+        assertThat(cracParams.getPstActionsCountries()).containsExactlyInAnyOrder(Country.BE, Country.FR);
     }
 
     @Test

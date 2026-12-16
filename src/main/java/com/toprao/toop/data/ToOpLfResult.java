@@ -112,7 +112,7 @@ public class ToOpLfResult {
                 .findFirst();
     }
 
-    private void replaceResult(ToOpCnecResult result) {
+    void replaceResult(ToOpCnecResult result) {
         ToOpCnecResult oldResult = getLfResult(result.element(), result.contingency(), result.side());
         index.put(new CnecKey(result.element(), result.contingency(), result.side()), result);
 
