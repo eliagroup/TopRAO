@@ -56,7 +56,7 @@
         <hadoop.version>3.5.0</hadoop.version>
         <powsybl-open-loadflow-test-jar.version>2.3.0</powsybl-open-loadflow-test-jar.version>
         <powsybl-iidm-test.version>7.3.0</powsybl-iidm-test.version>
-        <netty.version>4.1.137.Final</netty.version>
+        <netty.version>4.2.21.Final</netty.version>
         <jackson.version>2.22.3</jackson.version>
         <guava.version>33.7.2-jre</guava.version>
         <kerby.version>2.1.2</kerby.version>
